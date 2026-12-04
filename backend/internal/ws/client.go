@@ -39,7 +39,13 @@ type Client struct {
 	mu            sync.Mutex
 	currentItemID string
 
-	closeOnce sync.Once
+	// sendMu makes "is send still open?" and "push onto send" one atomic
+	// step with respect to close. Without it, a broadcaster can snapshot
+	// this client, another goroutine can disconnect it (closing send),
+	// and the broadcaster's push then panics with "send on closed
+	// channel" — fatal when it happens inside a readPump goroutine.
+	sendMu sync.Mutex
+	closed bool
 }
 
 func newClient(hub *sessionHub, conn *websocket.Conn, email string) *Client {
@@ -65,20 +71,35 @@ func (c *Client) setViewingItem(itemID string) {
 
 // trySend enqueues data for delivery without blocking. A client whose
 // buffer is already full is disconnected rather than allowed to
-// back-pressure every broadcast to everyone else in the session.
+// back-pressure every broadcast to everyone else in the session. Sending
+// to a client that has already been closed is a silent no-op.
 func (c *Client) trySend(data []byte) {
+	c.sendMu.Lock()
+	if c.closed {
+		c.sendMu.Unlock()
+		return
+	}
 	select {
 	case c.send <- data:
+		c.sendMu.Unlock()
 	default:
+		// Release before disconnecting: disconnect calls close, which
+		// takes sendMu itself.
+		c.sendMu.Unlock()
 		c.hub.disconnect(c)
 	}
 }
 
-// close is safe to call more than once or concurrently.
+// close is safe to call more than once or concurrently, including
+// concurrently with trySend.
 func (c *Client) close() {
-	c.closeOnce.Do(func() {
-		close(c.send)
-	})
+	c.sendMu.Lock()
+	defer c.sendMu.Unlock()
+	if c.closed {
+		return
+	}
+	c.closed = true
+	close(c.send)
 }
 
 // readPump reads inbound messages until the connection closes, then

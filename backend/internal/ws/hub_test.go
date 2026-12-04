@@ -141,9 +141,7 @@ func TestHub_BroadcastToUnknownSessionIsNoop(t *testing.T) {
 
 func TestHub_BroadcastReachesConnectedClient(t *testing.T) {
 	h := NewHub()
-	sh := h.getOrCreate("s1")
-	c := newClient(sh, nil, "alice@unc.edu")
-	sh.addClient(c)
+	_, c := h.join("s1", nil, "alice@unc.edu")
 
 	h.Broadcast("s1", TypeScoreUpdate, map[string]string{"item_id": "i1"})
 
@@ -161,11 +159,11 @@ func TestHub_BroadcastReachesConnectedClient(t *testing.T) {
 	}
 }
 
-func TestHub_GetOrCreateReusesExistingHub(t *testing.T) {
+func TestHub_JoinReusesLiveHub(t *testing.T) {
 	h := NewHub()
-	a := h.getOrCreate("s1")
-	b := h.getOrCreate("s1")
+	a, _ := h.join("s1", nil, "alice@unc.edu")
+	b, _ := h.join("s1", nil, "bob@unc.edu")
 	if a != b {
-		t.Error("getOrCreate should return the same hub for the same session id")
+		t.Error("join should put clients of the same session in the same hub while it has clients")
 	}
 }

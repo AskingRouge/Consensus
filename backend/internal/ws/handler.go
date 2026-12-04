@@ -92,9 +92,7 @@ func (h *Handler) ServeSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sh := h.Hub.getOrCreate(sessionID.Hex())
-	client := newClient(sh, conn, email)
-	sh.addClient(client)
+	sh, client := h.Hub.join(sessionID.Hex(), conn, email)
 	sh.broadcastPresence()
 
 	go client.writePump()
