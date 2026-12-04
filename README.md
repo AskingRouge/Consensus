@@ -16,9 +16,9 @@ Built in phases; this checklist tracks progress.
 - [ ] Phase 8 — Terraform infrastructure + Azure deployment *(deliberately deferred — see note below)*
 - [x] **Phase 9** — Final README + architecture write-up
 
-> **Azure/Terraform note:** deployment is being held off for now by request. Everything is built so the eventual move is a config change, not a rewrite — `MONGODB_URI` is the only thing that changes to go from the local `docker-compose` Mongo to MongoDB Atlas, and the backend already builds into a portable Docker image. The `infra/` Terraform and Azure-specific docs will be added in Phase 8 when you're ready.
+> **Azure/Terraform note:** deployment is on hold for now while the core app is finished locally. Everything is built so the eventual move is a config change, not a rewrite — `MONGODB_URI` is the only thing that changes to go from the local `docker-compose` Mongo to MongoDB Atlas, and the backend already builds into a portable Docker image. The `infra/` Terraform and Azure-specific docs will be added in Phase 8.
 
-> **Auth note:** Phase 2 is built as **username/password** rather than Google OAuth, by request, to unblock development without a Google Cloud Console detour. It's a real implementation (bcrypt-hashed passwords, database-backed sessions, an email allowlist that fails closed) — not a stub — but it's deliberately temporary: no password-reset flow exists, since that's meaningful additional surface area (email infra or a manual admin process) not worth building for a scheme that's getting replaced. Every place that cares "who is this request from" reads it through `auth.UserEmail(r)`, so swapping in real Google OAuth later touches `internal/auth` and the login screen only — not the session/item/score/comment handlers.
+> **Auth note:** Phase 2 is built as **username/password** rather than Google OAuth for now, to unblock development without a Google Cloud Console detour. It's a real implementation (bcrypt-hashed passwords, database-backed sessions, an email allowlist that fails closed) — not a stub — but it's deliberately temporary: no password-reset flow exists, since that's meaningful additional surface area (email infra or a manual admin process) not worth building for a scheme that's getting replaced. Every place that cares "who is this request from" reads it through `auth.UserEmail(r)`, so swapping in real Google OAuth later touches `internal/auth` and the login screen only — not the session/item/score/comment handlers.
 
 ## Stack
 
@@ -56,7 +56,7 @@ consensus/
 │   └── Dockerfile
 ├── frontend/           # React app (Vite)
 │   └── src/
-│       ├── components/  # AuthForm, SessionList, SessionView, ItemCard, PresenceIndicator, RubricScorer, CommentThread
+│       ├── components/  # AuthForm, Dashboard, Sidebar, SessionView, ItemCard, RubricScorer, CommentThread, PresenceIndicator, charts
 │       ├── hooks/         # useWebSocket — reconnect-with-backoff, presence/score/comment state
 │       ├── api.js          # REST client (fetch + cookies)
 │       └── App.jsx          # routing + auth gate
@@ -247,4 +247,4 @@ npm run lint
 
 "member" means logged in *and* on that specific session's Members list — a non-member gets a 404, same as a session that doesn't exist, so its existence isn't leaked to people who aren't on it.
 
-Every core feature in the original build order is done — sessions, auth, live scoring, disagreement flagging, comments, and export, all built and verified against a real running stack, not just written. What's left is exactly the two things deliberately deferred by request: real Google OAuth (see the auth note above) and Terraform/Azure deployment (see the note above) — both isolated by design so picking them up later is additive, not a rewrite.
+Every core feature in the original build order is done — sessions, auth, live scoring, disagreement flagging, comments, and export, all verified against a real running stack. What's left is the two things deliberately deferred: real Google OAuth (see the auth note above) and Terraform/Azure deployment (see the note above) — both isolated by design so picking them up later is additive, not a rewrite.
