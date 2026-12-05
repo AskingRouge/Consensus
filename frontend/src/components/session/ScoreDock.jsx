@@ -24,10 +24,13 @@ export default function ScoreDock({
   const doneAll = idle && !after.hasNext
   let hint = 'Number keys score the highlighted row'
   if (doneAll) hint = `All ${after.total} scored · ${after.needDiscussion} need discussion`
+  else if (after?.justRevealed) hint = 'Scores revealed · Enter for the next item'
   else if (idle) hint = `Scored ${time} · change a mark to update it`
   else if (scoredAt) hint = `Scored ${time} · edits overwrite`
+  else if (complete && after?.willReveal) hint = 'Enter submits and shows the room · Enter again moves on'
   else if (complete) hint = 'Enter submits · Shift+Enter stays here'
   let action = mine ? 'Update & next' : 'Submit & next'
+  if (after?.willReveal) action = 'Submit & reveal'
   if (doneAll) action = 'Open overview'
   else if (idle) action = 'Next unscored'
   return (
@@ -111,6 +114,11 @@ export default function ScoreDock({
           className={`btn dock__submit${idle ? '' : ' btn--primary'}`}
           disabled={!complete || submitting}
           onClick={() => onSubmit({ advance: true })}
+          // A held Enter on the focused button would click it again and
+          // again; only a fresh press counts.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.repeat) e.preventDefault()
+          }}
         >
           {submitting ? 'Saving…' : action}
           <kbd aria-hidden="true">↵</kbd>

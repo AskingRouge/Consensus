@@ -981,7 +981,7 @@
       {
         "name": "reveal",
         "value": "your mark at 0; the room from 90ms, 45ms apart in column order (within ~240ms); bracket as the last mark settles; staves slide as the sealed note gives way to the flag",
-        "purpose": "A blind item unsealing after you submit: the signature moment."
+        "purpose": "A blind item unsealing after you submit: the signature moment. The Enter that unseals stays on the item so the reveal is seen; the next Enter moves on at any point, with no wait for the motion and no repeat from a held key."
       },
       {
         "name": "mark-land",

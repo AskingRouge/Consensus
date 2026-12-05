@@ -29,7 +29,7 @@ const SHORTCUTS = [
   ['↑ / ↓', 'Move through the item list (Home / End for the first / last)'],
   ['1–9', 'Score the highlighted dimension'],
   ['P / F', 'Pass / fail'],
-  ['Enter', 'Submit and go to the next item you haven’t scored'],
+  ['Enter', 'Submit and go to the next item you haven’t scored (in a blind session, the first Enter reveals the room)'],
   ['Shift Enter', 'Submit and stay'],
   ['C', 'Write in the discussion'],
   [`${MOD} Enter`, 'Post a comment'],
@@ -56,6 +56,9 @@ export default function SessionView({ you }) {
   const [draft, setDraft] = useState({ itemId: null, values: {} })
   const [active, setActive] = useState({ itemId: null, index: 0 })
   const [submitting, setSubmitting] = useState(false)
+  // The blind item your last submit unsealed. You stay on it to see the
+  // room; the next Enter moves on.
+  const [revealedItemId, setRevealedItemId] = useState(null)
   const [scoreError, setScoreError] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(null)
@@ -71,6 +74,9 @@ export default function SessionView({ you }) {
   const commentRef = useRef(null)
   const helpRef = useRef(null)
   const pendingDigit = useRef(null)
+  // Set the moment a submit starts, before React re-renders with
+  // `submitting`, so two quick presses can't send the score twice.
+  const inFlight = useRef(false)
   const keyHandler = useRef(null)
   const announceTimer = useRef(null)
 
@@ -351,6 +357,10 @@ export default function SessionView({ you }) {
   // Your saved score, untouched: Enter moves on instead of saving it again.
   const unchanged = Boolean(mine) && session.rubric.every((d) => draftValues[d.name] === mine.rubric_scores?.[d.name])
   const nextItem = selectedItem ? nextUnscored(items, selectedItem.id, isScored) : null
+  // Submitting this item unseals other reviewers' marks, so Enter stays to
+  // show them instead of moving on.
+  const willReveal = Boolean(selectedItem?.results_hidden) && scoresFor(selectedItem.id).some((s) => s.hidden)
+  const justRevealed = unchanged && revealedItemId === selectedItem?.id
   const needDiscussion = items.filter(
     (i) => i.flagged && !i.results_hidden && i.discussion?.status !== 'discussed',
   ).length
@@ -383,7 +393,7 @@ export default function SessionView({ you }) {
   }
 
   async function submit({ advance }) {
-    if (!selectedItem || !complete || submitting) return
+    if (!selectedItem || !complete || submitting || inFlight.current) return
     if (unchanged) {
       if (!advance) return
       if (nextItem) {
@@ -396,6 +406,7 @@ export default function SessionView({ you }) {
       return
     }
     const itemId = selectedItem.id
+    inFlight.current = true
     setSubmitting(true)
     setScoreError(null)
     try {
@@ -405,15 +416,21 @@ export default function SessionView({ you }) {
       setDraft({ itemId: null, values: {} })
       setActive({ itemId: null, index: 0 })
       if (session.blind) loadRevealed().catch((err) => setScoreError(err.message))
-      const next = advance ? nextUnscored(items, itemId, isScored) : null
+      // A first submit that unseals the room stays put so you can read it;
+      // nothing waits on the reveal, and the next Enter moves on.
+      const stay = willReveal
+      setRevealedItemId(stay ? itemId : null)
+      const next = advance && !stay ? nextUnscored(items, itemId, isScored) : null
       if (next) select(next.id)
       setAnnouncement(
         `Saved your score for item ${selectedItem.order_index + 1}.` +
+          (stay ? ' The other reviewers’ scores are showing. Press Enter for the next item.' : '') +
           (next ? ` Item ${next.order_index + 1} of ${items.length}: ${next.question}` : ''),
       )
     } catch (err) {
       setScoreError(err.message)
     } finally {
+      inFlight.current = false
       setSubmitting(false)
     }
   }
@@ -447,6 +464,9 @@ export default function SessionView({ you }) {
       if (target !== undefined) setValue(target, e.key.toLowerCase() === 'p' ? 1 : 0)
     } else if (e.key === 'Enter' && !onControl) {
       e.preventDefault()
+      // A held Enter repeats; only a fresh press submits or moves on, so
+      // holding it after a submit can't skip past the reveal.
+      if (e.repeat) return
       submit({ advance: !e.shiftKey })
     } else if (e.key === 'c' || e.key === 'C') {
       if (commentRef.current) {
@@ -683,7 +703,14 @@ export default function SessionView({ you }) {
                 submitting={submitting}
                 scoreError={scoreError}
                 onSetDiscussion={handleSetDiscussion}
-                after={{ unchanged, hasNext: Boolean(nextItem), total: items.length, needDiscussion }}
+                after={{
+                  unchanged,
+                  willReveal,
+                  justRevealed,
+                  hasNext: Boolean(nextItem),
+                  total: items.length,
+                  needDiscussion,
+                }}
               />
               {stacked && (
                 <Discussion
