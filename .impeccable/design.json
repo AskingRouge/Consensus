@@ -930,13 +930,8 @@
       },
       {
         "name": "ease-exit",
-        "value": "cubic-bezier(0.4, 0, 1, 1)",
-        "purpose": "Leaving: accelerates away."
-      },
-      {
-        "name": "spring-land",
-        "value": "linear(0, 0.055, 0.183, 0.341, 0.502, 0.648, 0.77, 0.866, 0.936, 0.984, 1.015, 1.031, 1.038, 1.038, 1.034, 1.028, 1.022, 1.016, 1.011, 1.007, 1.004, 1.001, 1)",
-        "purpose": "A mark landing on its staff only: damped to about 4% overshoot, settles without bouncing."
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Leaving: a strong ease-out at about half the duration, so what closes is mostly gone at once."
       },
       {
         "name": "dur-exit",
@@ -985,7 +980,7 @@
       },
       {
         "name": "mark-land",
-        "value": "scale 0.4 to 1 with fade, 320ms on spring-land (260ms on the login specimen)",
+        "value": "scale 0.4 to 1 with fade, 320ms on ease (260ms on the login specimen)",
         "purpose": "A score mark arriving on a staff."
       },
       {

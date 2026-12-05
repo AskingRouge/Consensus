@@ -98,37 +98,12 @@
   --radius-lg: 8px;
   --shadow-pop: 0 10px 28px -12px rgba(23, 21, 43, 0.28), 0 2px 6px -2px rgba(23, 21, 43, 0.08);
 
-  /* Motion: state changes only. Arrivals and moves decelerate (--ease);
-     exits accelerate away and take half the time. Only a mark landing on
-     its staff gets a spring, damped to about 4% overshoot: it settles on
-     its line rather than bouncing. */
+  /* Motion: state changes only. Everything decelerates: arrivals and
+     moves on --ease, exits on --ease-exit, which leaves at once and takes
+     about half the time. No springs: at this size an overshoot can't be
+     seen, so a mark landing settles on the same curve as everything else. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --spring-land: linear(
-    0,
-    0.055,
-    0.183,
-    0.341,
-    0.502,
-    0.648,
-    0.77,
-    0.866,
-    0.936,
-    0.984,
-    1.015,
-    1.031,
-    1.038,
-    1.038,
-    1.034,
-    1.028,
-    1.022,
-    1.016,
-    1.011,
-    1.007,
-    1.004,
-    1.001,
-    1
-  );
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-exit: 100ms; /* popovers, dialogs and brackets leaving */
   --dur-fast: 140ms; /* hover, press release, control state */
   --dur: 220ms; /* routine state: a flag, a comment, a stamp arriving */
@@ -2439,7 +2414,7 @@ kbd {
   transform-origin: center;
 }
 .staff__mark.is-arriving {
-  animation: mark-land var(--dur-land) var(--spring-land) backwards;
+  animation: mark-land var(--dur-land) var(--ease) backwards;
 }
 .staff__mark.is-you {
   fill: var(--you);

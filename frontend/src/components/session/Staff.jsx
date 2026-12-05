@@ -119,7 +119,7 @@ export default function Staff({ dim, reading, columns, you, draft, threshold, wi
 }
 
 // One reviewer's mark. Its position slides when the value changes; it
-// lands (scales up on a short, well-damped spring) only if it arrived
+// lands (scales up and settles) only if it arrived
 // while the item was open.
 function Mark({ x, y, r, mine, stale, settled, delay, title }) {
   const arrived = useArrived(settled)
