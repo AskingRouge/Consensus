@@ -1880,7 +1880,8 @@ kbd {
   font: inherit;
   color: var(--ink);
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease);
+  /* No transition: J, K and the arrow keys move the selection, and a
+     keyboard move lands at once. Hover changes at once too. */
 }
 .row:hover {
   background: var(--sunken);
@@ -1892,10 +1893,6 @@ kbd {
   background: var(--you-tint);
 }
 .row__num {
-  transition:
-    background var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
   display: inline-grid;
   place-items: center;
   width: 26px;
@@ -2400,13 +2397,13 @@ kbd {
 .staff__mark-pos {
   transition: transform var(--dur-move) var(--ease);
 }
-/* Your unsaved ring tracks the keys you press, so it moves quicker. */
+/* Your unsaved ring (also a .staff__mark-pos) follows the keys you press
+   at once; it doesn't slide like a mark. */
 .staff__draft-pos {
-  transition:
-    transform var(--dur-fast) var(--ease),
-    opacity var(--dur-fast) var(--ease);
+  transition: none;
 }
-/* While the panel is changing width, marks follow their staff at once. */
+/* While the panel is changing width (or the room is first drawn at its
+   measured width), marks follow their staff at once. */
 .room__staves.is-resizing .staff__mark-pos {
   transition: none;
 }
@@ -2414,7 +2411,6 @@ kbd {
   fill: var(--ink);
   transform-box: fill-box;
   transform-origin: center;
-  transition: fill var(--dur-fast) var(--ease);
 }
 .staff__mark.is-arriving {
   animation: mark-land var(--dur-land) var(--spring-land) backwards;
@@ -2436,8 +2432,11 @@ kbd {
   stroke: var(--you);
   stroke-width: 2;
 }
+/* It fades only on its way out, usually as your submitted mark lands in
+   its place. */
 .staff__draft-pos.is-hidden {
   opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
 }
 
 /* Your score, pinned under the staves */
@@ -2459,7 +2458,6 @@ kbd {
   padding: 4px 6px;
   margin: 0 -6px;
   border-radius: var(--radius);
-  transition: background var(--dur-fast) var(--ease);
 }
 .dock__row.is-active {
   background: var(--you-tint);
@@ -2496,10 +2494,7 @@ kbd {
   font: 600 var(--text-sm) / 1 var(--font-sans);
   color: var(--ink);
   cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+  /* Picked with the number keys, so the choice shows at once. */
 }
 .dock__key:hover {
   border-color: var(--you);
@@ -2891,7 +2886,6 @@ kbd {
    they ease back. Rows and links don't shrink; their ground changes. */
 .btn,
 .icon-btn,
-.dock__key,
 .seg button,
 .items__filter,
 .rail__collapse,
@@ -2899,6 +2893,11 @@ kbd {
   transition-property: background, border-color, color, transform;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease);
+}
+/* Score keys give under the pointer like any control, but their colour
+   (picked from the keyboard as often as not) changes at once. */
+.dock__key {
+  transition: transform var(--dur-fast) var(--ease);
 }
 :is(.btn, .icon-btn, .dock__key, .seg button, .items__filter, .rail__collapse, .rail__logout):active:not(:disabled) {
   transform: scale(0.97);

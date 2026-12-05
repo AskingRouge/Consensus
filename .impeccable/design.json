@@ -946,7 +946,7 @@
       {
         "name": "dur-fast",
         "value": "140ms",
-        "purpose": "Hover, press release, control state, your unsaved ring."
+        "purpose": "Button hover, press release, your unsaved ring fading out."
       },
       {
         "name": "dur",
@@ -972,6 +972,11 @@
         "name": "arrival-rule",
         "value": "animate on arrival while the item is open; draw statically on open, filter or reload; item changes are instant",
         "purpose": "Only what happens moves."
+      },
+      {
+        "name": "keys-instant",
+        "value": "no transition on keyboard-driven state: the selected row, the picked score key, the active rubric row, the unsaved ring",
+        "purpose": "What you do from the keyboard, hundreds of times a sitting, lands at once."
       },
       {
         "name": "reveal",
@@ -1141,7 +1146,7 @@
       "refersTo": "dock-key",
       "description": "Your score pinned under the staves: one row of keys per dimension, active row tinted, chosen key filled violet.",
       "html": "<div class=\"ds-dock\"><div class=\"ds-dock-row is-active\"><span class=\"ds-dock-label\">Retrieval</span><div class=\"ds-keys\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key is-on\">4</button><button class=\"ds-key\">5</button></div></div><div class=\"ds-dock-row\"><span class=\"ds-dock-label\">Safety</span><div class=\"ds-keys ds-keys-pf\"><button class=\"ds-key\">Pass</button><button class=\"ds-key\">Fail</button></div></div></div>",
-      "css": ".ds-dock { padding: 12px 24px 16px; border-top: 1px solid #e6e4ee; background: #fbfbfd; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-dock-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; } .ds-dock-row.is-active { background: #f4f0ff; } .ds-dock-label { font-size: 13px; font-weight: 500; color: #55526b; } .ds-dock-row.is-active .ds-dock-label { color: #17152b; font-weight: 600; } .ds-keys { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; } .ds-keys-pf { grid-template-columns: repeat(2, minmax(0,1fr)); } .ds-key { height: 32px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 600 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1), transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-key:hover { border-color: #7c3aed; } .ds-key:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-key.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-key:active { transform: scale(0.97); transition-duration: 40ms; } @media (prefers-reduced-motion: reduce) { .ds-key:active { transform: none; } }"
+      "css": ".ds-dock { padding: 12px 24px 16px; border-top: 1px solid #e6e4ee; background: #fbfbfd; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-dock-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; } .ds-dock-row.is-active { background: #f4f0ff; } .ds-dock-label { font-size: 13px; font-weight: 500; color: #55526b; } .ds-dock-row.is-active .ds-dock-label { color: #17152b; font-weight: 600; } .ds-keys { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; } .ds-keys-pf { grid-template-columns: repeat(2, minmax(0,1fr)); } .ds-key { height: 32px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 600 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-key:hover { border-color: #7c3aed; } .ds-key:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-key.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-key:active { transform: scale(0.97); transition-duration: 40ms; } @media (prefers-reduced-motion: reduce) { .ds-key:active { transform: none; } }"
     },
     {
       "name": "Item Row with Rehearsal Number and Glyph",
@@ -1149,7 +1154,7 @@
       "refersTo": "rehearsal-number",
       "description": "An item in the list: square number box, question and meta, the three-line glyph of each dimension's spread.",
       "html": "<button class=\"ds-row is-selected\"><span class=\"ds-num\">7</span><span class=\"ds-row-main\"><span class=\"ds-q\">Which readings cover week 3?</span><span class=\"ds-meta\"><span class=\"ds-pencil\">Needs discussion</span> · 3 scored</span></span><svg class=\"ds-glyph\" viewBox=\"0 0 40 20\"><path class=\"ds-glyph-staff\" d=\"M2 3H38M2 10H38M2 17H38\"/><line class=\"ds-glyph-mark is-over\" x1=\"8.7\" x2=\"8.7\" y1=\"3\" y2=\"13.5\"/><line class=\"ds-glyph-mark\" x1=\"20\" x2=\"20\" y1=\"6.5\" y2=\"10\"/><line class=\"ds-glyph-mark\" x1=\"31.3\" x2=\"31.3\" y1=\"3\" y2=\"3\"/></svg></button>",
-      "css": ".ds-row { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 320px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid #f0eff5; background: none; text-align: left; color: #17152b; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1); } .ds-row:hover { background: #f4f3f8; } .ds-row:focus-visible { outline: 2px solid #7c3aed; outline-offset: -2px; } .ds-row.is-selected { background: #f4f0ff; } .ds-num { display: inline-grid; place-items: center; width: 26px; height: 22px; border: 1.5px solid #17152b; background: #fff; font: 600 12px/1 'Public Sans Variable', sans-serif; } .ds-row.is-selected .ds-num { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-row-main { min-width: 0; } .ds-q { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-meta { display: block; margin-top: 2px; font-size: 12px; color: #55526b; } .ds-pencil { color: #c2410c; font-weight: 600; } .ds-glyph { width: 40px; height: 20px; overflow: visible; } .ds-glyph-staff { stroke: #e6e4ee; stroke-width: 1; fill: none; } .ds-glyph-mark { stroke: #55526b; stroke-width: 3.5; stroke-linecap: round; } .ds-glyph-mark.is-over { stroke: #c2410c; }"
+      "css": ".ds-row { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 320px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid #f0eff5; background: none; text-align: left; color: #17152b; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; } .ds-row:hover { background: #f4f3f8; } .ds-row:focus-visible { outline: 2px solid #7c3aed; outline-offset: -2px; } .ds-row.is-selected { background: #f4f0ff; } .ds-num { display: inline-grid; place-items: center; width: 26px; height: 22px; border: 1.5px solid #17152b; background: #fff; font: 600 12px/1 'Public Sans Variable', sans-serif; } .ds-row.is-selected .ds-num { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-row-main { min-width: 0; } .ds-q { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-meta { display: block; margin-top: 2px; font-size: 12px; color: #55526b; } .ds-pencil { color: #c2410c; font-weight: 600; } .ds-glyph { width: 40px; height: 20px; overflow: visible; } .ds-glyph-staff { stroke: #e6e4ee; stroke-width: 1; fill: none; } .ds-glyph-mark { stroke: #55526b; stroke-width: 3.5; stroke-linecap: round; } .ds-glyph-mark.is-over { stroke: #c2410c; }"
     },
     {
       "name": "Flag and Discussed Stamp",
@@ -1203,6 +1208,11 @@
         "name": "The Arrival Rule",
         "body": "Only what happens moves. A mark, bracket, flag, stamp or comment that appears while its item is open has arrived and animates; the same things drawn because you opened the item, switched a filter or reloaded are simply there. Moving between items is instant.",
         "section": "motion"
+      },
+      {
+        "section": "motion",
+        "name": "Keys don't animate",
+        "body": "What you do from the keyboard, hundreds of times a sitting, lands at once: the selected row (J, K, the arrow keys), the score key you pick and the active rubric row, and your unsaved ring. Rows change ground on hover at once too."
       }
     ],
     "dos": [

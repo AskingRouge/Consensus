@@ -218,12 +218,20 @@ function useSlide(ref, scope, key) {
   const last = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el?.parentElement) return
-    const top = el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
+    if (!el) return
+    // offsetTop is the element's place in the layout, ignoring transforms,
+    // so a render in the middle of a slide records where the element sits,
+    // not wherever the slide has carried it so far.
+    const top = el.offsetTop
     const prev = last.current
     last.current = { scope, key, top }
     if (!prev || prev.scope !== scope || prev.key === key || prefersReducedMotion()) return
-    const delta = prev.top - top
+    // Start from where it is on screen now: a slide that interrupts another
+    // carries on from it instead of jumping back to a resting place.
+    const shown = getComputedStyle(el).transform
+    const inFlight = shown && shown !== 'none' ? new DOMMatrixReadOnly(shown).m42 : 0
+    for (const animation of el.getAnimations()) animation.cancel()
+    const delta = prev.top + inFlight - top
     if (Math.abs(delta) < 1) return
     el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
       duration: 260,
@@ -244,11 +252,13 @@ function formatWhen(iso) {
 // labels keep their size however wide the panel is.
 // While the width is changing (the rail folding, the window resizing),
 // `resizing` is true so marks follow the staff at once instead of easing
-// behind it.
+// behind it. It starts out true as well: the first render draws at the
+// `initial` guess, and the move to the measured width is part of opening
+// the room, not something that happened in it.
 function useWidth(initial) {
   const ref = useRef(null)
   const [width, setWidth] = useState(initial)
-  const [resizing, setResizing] = useState(false)
+  const [resizing, setResizing] = useState(true)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return undefined
@@ -266,10 +276,13 @@ function useWidth(initial) {
       setWidth(w)
     }
     measure()
+    // Settled at the measured width: from the next frame, changes animate.
+    const frame = requestAnimationFrame(() => setResizing(false))
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => {
       observer.disconnect()
+      cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
   }, [])
