@@ -20,15 +20,17 @@ export default function Overview({ items, scoresByItem, session, you, finished =
       <header className="overview__head">
         <h2 id="overview-title">Largest disagreement first</h2>
         <p>
-          <span className="is-pencil">{open} need discussion</span> · {discussed} discussed
+          {/* Orange only when there's disagreement to discuss. */}
+          {open > 0 ? <span className="is-pencil">{open} need discussion</span> : 'Nothing needs discussion'} ·{' '}
+          {discussed} discussed
           {sealed > 0 && ` · ${sealed} sealed until you score`}
         </p>
         {finished && (
           // Said once, on the visit where you scored your last item.
           <p className="overview__done">
             <FinalBarline className="overview__fine" />
-            You&rsquo;ve scored all {items.length}.{' '}
-            {open === 0 ? 'Nothing needs discussion right now.' : `The room has ${open} to talk through.`}
+            {/* The counts beside the heading already say when nothing's open. */}
+            You&rsquo;ve scored all {items.length}.{open > 0 && ` The room has ${open} to talk through.`}
           </p>
         )}
       </header>

@@ -24,7 +24,8 @@ export default function ScoreDock({
   const idle = Boolean(after?.unchanged)
   const doneAll = idle && !after.hasNext
   let hint = 'Number keys score the highlighted row'
-  if (doneAll) hint = `All ${after.total} scored · ${after.needDiscussion} need discussion`
+  if (doneAll)
+    hint = `All ${after.total} scored · ${after.needDiscussion ? `${after.needDiscussion} need discussion` : 'nothing needs discussion'}`
   else if (after?.justRevealed) hint = 'Scores revealed · Enter for the next item'
   else if (idle) hint = `Scored ${time} · change a mark to update it`
   else if (scoredAt) hint = `Scored ${time} · edits overwrite`
