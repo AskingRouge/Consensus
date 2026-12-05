@@ -56,13 +56,47 @@ export default function App() {
     <BrowserRouter>
       {you ? (
         <div className="app-shell">
+          <SkipLinks />
           <Sidebar you={you} onLogout={handleLogout} />
-          <main className="app-main">{routes}</main>
+          <main className="app-main" id="main">
+            {routes}
+          </main>
         </div>
       ) : (
         routes
       )}
     </BrowserRouter>
+  )
+}
+
+// The first stops on every page, ahead of the sidebar: one to the page
+// itself and, in a session, one straight to your score.
+function SkipLinks() {
+  const { pathname } = useLocation()
+  const jump = (id) => (e) => {
+    e.preventDefault()
+    // The score dock isn't there on the Overview or in an empty session.
+    const target = document.getElementById(id) || document.getElementById('main')
+    if (!target) return
+    // The page itself takes focus only for this jump, so a click inside it
+    // doesn't move focus to it afterwards.
+    if (!target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex', '-1')
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    }
+    target.focus()
+  }
+  return (
+    <div className="skip-links">
+      <a className="skip-link" href="#main" onClick={jump('main')}>
+        Skip to content
+      </a>
+      {pathname.startsWith('/sessions/') && (
+        <a className="skip-link" href="#your-score" onClick={jump('your-score')}>
+          Skip to your score
+        </a>
+      )}
+    </div>
   )
 }
 

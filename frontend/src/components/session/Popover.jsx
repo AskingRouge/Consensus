@@ -6,8 +6,9 @@ const EXIT_MS = 100
 
 /**
  * A button that opens a small panel beneath it. Closes on Escape (focus
- * returns to the button), on a click outside, or when the panel calls
- * close().
+ * returns to the button), on a click or tap outside, when keyboard focus
+ * moves on past it (so it never covers what you've tabbed to), or when
+ * the panel calls close().
  */
 export default function Popover({ label, className = 'btn', disabled, title, align = 'end', children }) {
   const [phase, setPhase] = useState('closed') // 'open' | 'closing' | 'closed'
@@ -36,16 +37,28 @@ export default function Popover({ label, className = 'btn', disabled, title, ali
         buttonRef.current?.focus()
       }
     }
-    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey, true)
     return () => {
-      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('keydown', onKey, true)
     }
   }, [open])
 
   return (
-    <div className="popover" ref={rootRef}>
+    <div
+      className="popover"
+      ref={rootRef}
+      onBlur={(e) => {
+        // Only a move to somewhere else that takes focus. A click on the
+        // panel's own text blurs with nowhere to go (or to a focusable
+        // container around it), and the outside pointer handler covers
+        // clicks elsewhere.
+        const to = e.relatedTarget
+        const root = rootRef.current
+        if (to && root && !root.contains(to) && !to.contains(root)) close()
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"

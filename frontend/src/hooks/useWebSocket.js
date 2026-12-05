@@ -20,13 +20,22 @@ const MAX_RECONNECT_DELAY_MS = 15000
  * connection resyncs its state automatically on reconnect, per the
  * project's non-functional requirements.
  *
+ * Score, comment and item messages are changes, not snapshots, so any sent
+ * while the connection was down are lost; `onReconnect` fires each time
+ * the socket comes back (not on the first connect) so the caller can
+ * reload what it shows.
+ *
  * `onScoreUpdate`/`onComment`/`onItemUpdate`/`onSessionUpdate` are called with each message's payload as
  * it arrives. They're callbacks rather than accumulated state because the
  * right way to merge a score update (upsert by reviewer) or a comment
  * (append, but only once) is something only the caller knows — the hook
  * itself has no business deciding that.
  */
-export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, onItemUpdate, onSessionUpdate } = {}) {
+export function useWebSocket(
+  sessionId,
+  viewItemId,
+  { onScoreUpdate, onComment, onItemUpdate, onSessionUpdate, onReconnect } = {},
+) {
   const [presence, setPresence] = useState([])
   const [status, setStatus] = useState('connecting') // 'connecting' | 'open' | 'closed'
 
@@ -35,6 +44,9 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, 
   const reconnectDelayRef = useRef(INITIAL_RECONNECT_DELAY_MS)
   const reconnectTimerRef = useRef(null)
   const closedByCallerRef = useRef(false)
+  // Whether this session's socket has been open before, so the next open
+  // is a reconnect.
+  const openedBeforeRef = useRef(false)
 
   const onScoreUpdateRef = useRef(onScoreUpdate)
   const onCommentRef = useRef(onComment)
@@ -52,6 +64,10 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, 
   useEffect(() => {
     onSessionUpdateRef.current = onSessionUpdate
   }, [onSessionUpdate])
+  const onReconnectRef = useRef(onReconnect)
+  useEffect(() => {
+    onReconnectRef.current = onReconnect
+  }, [onReconnect])
 
   function sendViewItem(itemId) {
     const socket = socketRef.current
@@ -69,6 +85,7 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, 
     if (!sessionId) return undefined
 
     closedByCallerRef.current = false
+    openedBeforeRef.current = false
 
     function connect() {
       setStatus('connecting')
@@ -81,6 +98,8 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, 
         // Resync: tell the server what we're viewing right now, in case
         // this is a reconnect after a dropped connection.
         sendViewItem(viewItemIdRef.current)
+        if (openedBeforeRef.current) onReconnectRef.current?.()
+        openedBeforeRef.current = true
       }
 
       socket.onmessage = (event) => {

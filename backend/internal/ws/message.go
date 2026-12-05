@@ -56,9 +56,9 @@ const (
 	TypeItemUpdate = "item_update"
 
 	// TypeSessionUpdate carries a full models.Session snapshot, broadcast
-	// when a session setting changes (today: blind scoring turned on or
-	// off). What each member may see can change with it, so clients
-	// reload the session's data on receipt.
+	// when the session changes as a whole: blind scoring turned on or off,
+	// a member invited, or items added. What each member may see can
+	// change with it, so clients reload the session's data on receipt.
 	TypeSessionUpdate = "session_update"
 
 	// TypeError carries {"message": string} for a problem with an

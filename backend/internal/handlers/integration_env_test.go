@@ -36,6 +36,7 @@ const (
 	alice    = "alice@lab.test"
 	bob      = "bob@lab.test"
 	carol    = "carol@lab.test"
+	dana     = "dana@lab.test" // on the team, not in the session until invited
 	outsider = "outsider@lab.test"
 
 	dimRetrieval = "Retrieval Quality"
@@ -76,7 +77,7 @@ func newTestEnv(t *testing.T) *testEnv {
 
 	store := auth.NewStore(database.AuthSessions, "integration-test-secret")
 	hub := ws.NewHub()
-	h := New(database, store, hub, nil, false)
+	h := New(database, store, hub, []string{alice, bob, carol, dana, outsider}, false)
 	r := chi.NewRouter()
 	h.Routes(r)
 	r.Route("/ws", func(r chi.Router) {

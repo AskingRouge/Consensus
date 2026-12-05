@@ -6,6 +6,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { useSlowLoad } from '../hooks/useSlowLoad'
 import { useWebSocket } from '../hooks/useWebSocket'
 import { digitInput, itemState, matchesFilter, nextUnscored, uniqueViewers } from '../lib/room'
+import { invalidateSession } from '../lib/stats'
 import PageBar, { Progress } from './PageBar'
 import { CHANGED_EVENT } from './Sidebar'
 import PresenceIndicator from './PresenceIndicator'
@@ -159,6 +160,7 @@ export default function SessionView({ you }) {
   // The rail's queue and open-disagreement counts come from the same
   // data; tell it to refresh after anything that changes them.
   function announceChange() {
+    invalidateSession(sessionId)
     window.dispatchEvent(new Event(CHANGED_EVENT))
   }
   // Other reviewers' changes arrive in bursts; let the rail catch up once
@@ -199,9 +201,19 @@ export default function SessionView({ you }) {
         announceSoon()
       }
     },
-    // A session setting changed (blind scoring on or off), which can
-    // change what you're allowed to see, so reload everything.
-    onSessionUpdate: () => load(),
+    // The session changed as a whole (blind scoring on or off, a member
+    // invited, items added), which can change what you're allowed to
+    // see, so reload everything.
+    onSessionUpdate: () => {
+      load({ quiet: true })
+      announceSoon()
+    },
+    // Changes sent while the connection was down never arrived; reload so
+    // "Live" is true again.
+    onReconnect: () => {
+      load({ quiet: true })
+      announceSoon()
+    },
   })
   // Who's here when you open the session is simply there; only someone
   // arriving after the first presence snapshot fades in. The snapshot can
@@ -285,7 +297,9 @@ export default function SessionView({ you }) {
     }
   }, [])
 
-  async function load() {
+  // quiet: a background refresh, which keeps what's on screen if it fails
+  // rather than replacing the page with the error.
+  async function load({ quiet = false } = {}) {
     try {
       const [sessionData, itemsData, scoresData, commentsData] = await Promise.all([
         api.getSession(sessionId),
@@ -306,7 +320,7 @@ export default function SessionView({ you }) {
         return (first || itemsData[0])?.id ?? null
       })
     } catch (err) {
-      setError(err)
+      if (!quiet) setError(err)
     }
   }
 
@@ -747,16 +761,6 @@ export default function SessionView({ you }) {
         />
       ) : (
         <div className={`work${pageLoad.reveal ? ' is-revealing' : ''}`}>
-          <a
-            className="skip-link"
-            href="#your-score"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById('your-score')?.focus()
-            }}
-          >
-            Skip to your score
-          </a>
           <div className="work__list">
             <ItemList
               ref={listRef}

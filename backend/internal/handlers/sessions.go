@@ -166,6 +166,12 @@ func (h *Handler) InviteMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Members who have the session open see the new member at once.
+	var updated models.Session
+	if err := h.DB.Sessions.FindOne(ctx, bson.M{"_id": sessionID}).Decode(&updated); err == nil {
+		h.Hub.Broadcast(updated.ID.Hex(), ws.TypeSessionUpdate, updated)
+	}
+
 	writeJSON(w, http.StatusOK, map[string]string{"email": email})
 }
 

@@ -289,7 +289,7 @@ Type scale in use: 12 / 13 / 14 / 16 / 18 / 22 / 28px, plus the two serif clamps
 
 ## Layout
 
-**The frame.** An indigo rail on the left (232px open, 64px folded) and a paper work area. Every page shares one sticky page bar (58px min height, `paper`, a `rule` hairline below) carrying crumb, title, and an aside with Live/Blind tags, your progress, members, and export. When space runs short the title gives way first, ending in an ellipsis; the aside's controls never shrink. Page padding is 24px horizontally in the bar.
+**The frame.** An indigo rail on the left (232px open, 64px folded) and a paper work area. Every page shares one sticky page bar (58px min height, `paper`, a `rule` hairline below) carrying crumb, title, and an aside with Live/Blind tags, your progress, members, and export. When space runs short the title gives way first, ending in an ellipsis, down to 16rem; past that (large text, a narrow window) the aside's controls, which never shrink, move to a second line. The work area fills whatever height is left under the bar. Page padding is 24px horizontally in the bar.
 
 **Session view.** Three columns at full width: the item list (`clamp(260px, 25%, 330px)`), the reading column (fluid, padded `clamp(24px, 4vw, 56px)`), and "The room" (`clamp(340px, 44%, 430px)` of the remaining width) with its staves scrolling and the score dock pinned at the bottom. The work area fills `100dvh` minus the bar; each column scrolls on its own.
 
@@ -305,6 +305,7 @@ Type scale in use: 12 / 13 / 14 / 16 / 18 / 22 / 28px, plus the two serif clamps
 - **≤1100px:** the dashboard goes single-column with the side column below; the page bar hides progress and presence; the ledger drops its reviewers column.
 - **≤860px:** login drops the indigo panel and shows a small brand above the form.
 - **≤760px:** the rail is always folded; the page bar wraps, its controls on their own line; the item list stacks above the reading column at 40vh; ledger rows compress to name and open count with the cell strip on its own line.
+- **≤500px tall:** (a phone on its side, a laptop zoomed in) the score dock stops pinning and follows the room, so the item keeps the screen; below 760px wide the page bar stops sticking too.
 
 ## Elevation & Depth
 
@@ -386,7 +387,7 @@ Each comment's meta line shows its author, then (on an item the room is split on
 An empty session is a 40rem column: what to do, the Add items button with "or drop the file anywhere on this page", then one sample item in a `surface` panel with a Copy button, and the CSV header row. A JSON or CSV file dragged over any session page draws a 2px dashed `you` frame inset 10px around the window, with a `surface` label in the middle ("Drop to add items"); the page stays visible behind it. Only drags that carry files count.
 
 ### Popovers and Dialogs
-`surface`, 1px `rule` border, 8px corners, the popover shadow; panels open 6px below their trigger and slide in 4px. The keyboard-help dialog dims the page with `scrim` (ink at 28%) and groups its keys under Move, Score, Discuss and Help, each heading 13px semibold `ink-2`.
+`surface`, 1px `rule` border, 8px corners, the popover shadow; panels open 6px below their trigger and slide in 4px. A panel closes on Escape, a click or tap outside, or once keyboard focus moves past it, so it never covers the control you've tabbed to. The keyboard-help dialog dims the page with `scrim` (ink at 28%) and groups its keys under Move, Score, Discuss and Help, each heading 13px semibold `ink-2`.
 
 ### Motion
 State changes only. Arrivals and moves decelerate on `ease` (`cubic-bezier(0.16, 1, 0.3, 1)`); exits decelerate too, on `ease-exit` (`cubic-bezier(0.23, 1, 0.32, 1)`) in about half the time, so a closing popover is mostly gone in the first few frames instead of lingering before it leaves. Durations: `dur-exit` 100ms (popovers, the dialog, a closing bracket), `dur-fast` 140ms (button hover, press release, your unsaved ring fading out), `dur` 220ms (a flag, comment or stamp arriving, progress), `dur-move` 260ms (a mark sliding to a new value, staves making room), `dur-land` 320ms (a mark landing), `dur-draw` 420ms (a bracket drawing). No springs: on a mark this small an overshoot can't be seen, so a mark landing settles on `ease` like everything else.

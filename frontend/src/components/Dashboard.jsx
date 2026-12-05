@@ -5,7 +5,7 @@ import { useSlowLoad } from '../hooks/useSlowLoad'
 import { CELL_LABEL, dashboardView } from '../lib/dashboard'
 import { shortDim } from '../lib/room'
 import { defaultSessionOptions, optionsError, toRequest } from '../lib/sessionOptions'
-import { loadSessionData } from '../lib/stats'
+import { listSessions, loadSessionData } from '../lib/stats'
 import PageBar from './PageBar'
 import { Avatar } from './PresenceIndicator'
 import SessionOptions from './SessionOptions'
@@ -26,8 +26,7 @@ export default function Dashboard({ you }) {
 
   useEffect(() => {
     let cancelled = false
-    api
-      .listSessions()
+    listSessions()
       .then(loadSessionData)
       .then(
         (loaded) => {

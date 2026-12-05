@@ -17,6 +17,7 @@ import (
 	"consensus/internal/blind"
 	"consensus/internal/models"
 	"consensus/internal/parse"
+	"consensus/internal/ws"
 )
 
 // maxUploadSize caps in-memory parsing of an uploaded item batch at 20MB.
@@ -111,6 +112,9 @@ func (h *Handler) UploadItems(w http.ResponseWriter, r *http.Request) {
 		items[i].ID = id.(primitive.ObjectID)
 	}
 
+	// Everyone else in the session reloads and sees the new items without
+	// a refresh of their own.
+	h.Hub.Broadcast(sessionID.Hex(), ws.TypeSessionUpdate, currentSession(r))
 	writeJSON(w, http.StatusCreated, items)
 }
 

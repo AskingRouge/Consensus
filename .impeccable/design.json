@@ -1079,6 +1079,11 @@
         "name": "narrow",
         "value": "760px",
         "purpose": "Rail always folded; page bar wraps; item list stacks at 40vh; ledger rows compress."
+      },
+      {
+        "name": "short",
+        "value": "max-height: 500px",
+        "purpose": "Score dock stops pinning and follows the room; below 760px wide the page bar stops sticking."
       }
     ],
     "frame": {

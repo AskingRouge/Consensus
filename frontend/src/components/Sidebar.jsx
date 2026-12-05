@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import * as api from '../api'
 import useMediaQuery from '../hooks/useMediaQuery'
-import { computeStats } from '../lib/stats'
+import { computeStats, listSessions } from '../lib/stats'
 import Logo from './Logo'
 import { FinalBarline } from './PageBar'
 import { Avatar } from './PresenceIndicator'
@@ -24,7 +23,7 @@ const QUEUE_LIMIT = 6
  * The indigo rail: brand, your sessions (every one you're in, with how
  * far you are through it, those with items left for you first), the sessions with open disagreements, and you.
  * Numbers come from the same computeStats the dashboard uses, so the two
- * can't disagree, and refresh on every navigation.
+ * can't disagree, and reload on every navigation.
  */
 export default function Sidebar({ you, onLogout }) {
   const location = useLocation()
@@ -75,12 +74,14 @@ export default function Sidebar({ you, onLogout }) {
     return () => clearTimeout(timer)
   }, [opening])
 
-  // Refetch on every navigation and after every change a page announces:
-  // cheap, and it's how a session you were just invited to (or just
-  // scored something in) shows up here without a reload.
+  // Reload on every navigation and after every change a page announces;
+  // it's how a session you were just invited to (or just scored something
+  // in) shows up here without a reload. The session list is always
+  // fetched; each session's items and scores come from the short-lived
+  // copy in lib/stats unless that session changed.
   useEffect(() => {
     let cancelled = false
-    api.listSessions().then(
+    listSessions().then(
       (list) => {
         if (cancelled) return
         setSessions(list)

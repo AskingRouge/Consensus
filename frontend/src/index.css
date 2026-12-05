@@ -695,8 +695,9 @@ input[type='checkbox'] {
   top: 0;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-4);
+  gap: var(--s-2) var(--s-4);
   min-height: var(--bar-h);
   padding: var(--s-2) var(--s-5);
   background: var(--paper);
@@ -706,9 +707,10 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  flex: 1 1 auto;
-  /* The title gives way first: its ellipsis absorbs the squeeze, so the
-     controls on the right never get pushed off-screen. */
+  /* The title gives way first, its ellipsis absorbing the squeeze, down
+     to 16rem; past that (large text, a narrow window) the controls move
+     to a line of their own rather than cover it. */
+  flex: 1 1 16rem;
   min-width: 0;
 }
 .page-bar__crumb {
@@ -737,6 +739,8 @@ input[type='checkbox'] {
   align-items: center;
   gap: var(--s-3);
   flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 @media (max-width: 1439px) {
   .page-bar .progress__line {
@@ -811,7 +815,8 @@ input[type='checkbox'] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.dock:focus {
+.dock:focus,
+.app-main:focus {
   outline: none;
 }
 .dock:focus-visible {
@@ -1543,7 +1548,20 @@ input[type='checkbox'] {
   display: grid;
   grid-template-columns: clamp(260px, 25%, 330px) minmax(0, 1fr);
   height: calc(100dvh - var(--bar-h));
-  min-height: 480px;
+}
+/* The session view fills the screen under the page bar however tall the
+   bar is: it wraps to two lines with large text or a long name. */
+.app-main:has(> .work, > .overview) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+}
+.app-main:has(> .work, > .overview) > .work,
+.app-main:has(> .work, > .overview) > .overview {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
 }
 .work__list {
   display: flex;
@@ -2710,7 +2728,6 @@ kbd {
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--bar-h));
-  min-height: 480px;
 }
 .overview__head {
   display: flex;
@@ -2990,6 +3007,12 @@ kbd {
     display: block;
     height: auto;
   }
+  /* The page scrolls as one here, the dock pinned to the screen. */
+  .app-main:has(> .work) {
+    display: block;
+    height: auto;
+    min-height: 100vh;
+  }
   .work__list {
     max-height: 40vh;
     border-right: 0;
@@ -2997,6 +3020,19 @@ kbd {
   }
   .work__main {
     overflow: visible;
+  }
+}
+/* Short screens (a phone on its side, a laptop zoomed in): the score dock
+   stops pinning and follows the room, so the item gets the screen. The
+   number keys still score from anywhere. */
+@media (max-height: 500px) {
+  .dock {
+    position: static;
+  }
+}
+@media (max-width: 760px) and (max-height: 500px) {
+  .page-bar {
+    position: static;
   }
 }
 
