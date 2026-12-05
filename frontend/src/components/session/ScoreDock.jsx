@@ -1,3 +1,4 @@
+import { dimLabel } from '../../lib/room'
 const BUTTON_LIMIT = 10
 
 /**
@@ -42,7 +43,7 @@ export default function ScoreDock({
           return (
             <div key={dim.name} className={`dock__row${active ? ' is-active' : ''}`} onFocus={() => onActivate(i)}>
               <span className="dock__label" title={dim.name}>
-                {shortLabel(dim.name)}
+                {dimLabel(dim.name)}
               </span>
               {dim.type === 'pass_fail' ? (
                 <div className="dock__keys dock__keys--pf">
@@ -126,10 +127,4 @@ export default function ScoreDock({
       </div>
     </div>
   )
-}
-
-// shortLabel keeps a dimension's label to what fits beside its keys:
-// the first word, capitalised as given ("Course-Scope", "Safety").
-function shortLabel(name) {
-  return name.trim().split(/[\s/]+/)[0] || name
 }

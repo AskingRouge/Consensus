@@ -376,8 +376,17 @@ The overview grid's and dashboard's cell: a 112px axis in `staff` with end ticks
 ### Ledger Cell Strip
 On the dashboard, each session row carries a strip of 9×14px cells, one per item, 3px apart, 1.5px corners: filled `pencil` for open disagreement, `you` outline for yours to score, faded `pencil` outline for discussed, a short `staff` bar for settled. A key above the ledger explains them once.
 
+### Final Barline
+The double bar that ends a piece of music, a 1px line and a 2.5px line 1.5px apart: it ends your progress line once you've scored every item in a session. 12px tall in `ink` after the page bar's progress bar, 8px in `rail-ink-2` after a rail row's progress line. It overhangs the line, so nothing around it moves, and it doesn't animate. On the visit where you score your last item, the Overview header says so once, on the right: the barline and "You've scored all 12. The room has 8 to talk through."
+
+### Discussion Notes
+Each comment's meta line shows its author, then (on an item the room is split on) the author's current score on the split dimensions beside a 6px mark (`ink`, yours `you`): "marcus · Retrieval 2". On a flagged item with no comments yet, the comment box's prompt names the split and asks for your reasoning: "Retrieval Quality is split, 3 to 5. Say why you gave it 3."
+
+### Empty Session and Drop Target
+An empty session is a 40rem column: what to do, the Add items button with "or drop the file anywhere on this page", then one sample item in a `surface` panel with a Copy button, and the CSV header row. A JSON or CSV file dragged over any session page draws a 2px dashed `you` frame inset 10px around the window, with a `surface` label in the middle ("Drop to add items"); the page stays visible behind it. Only drags that carry files count.
+
 ### Popovers and Dialogs
-`surface`, 1px `rule` border, 8px corners, the popover shadow; panels open 6px below their trigger and slide in 4px. The keyboard-help dialog dims the page with `scrim` (ink at 28%).
+`surface`, 1px `rule` border, 8px corners, the popover shadow; panels open 6px below their trigger and slide in 4px. The keyboard-help dialog dims the page with `scrim` (ink at 28%) and groups its keys under Move, Score, Discuss and Help, each heading 13px semibold `ink-2`.
 
 ### Motion
 State changes only. Arrivals and moves decelerate on `ease` (`cubic-bezier(0.16, 1, 0.3, 1)`); exits decelerate too, on `ease-exit` (`cubic-bezier(0.23, 1, 0.32, 1)`) in about half the time, so a closing popover is mostly gone in the first few frames instead of lingering before it leaves. Durations: `dur-exit` 100ms (popovers, the dialog, a closing bracket), `dur-fast` 140ms (button hover, press release, your unsaved ring fading out), `dur` 220ms (a flag, comment or stamp arriving, progress), `dur-move` 260ms (a mark sliding to a new value, staves making room), `dur-land` 320ms (a mark landing), `dur-draw` 420ms (a bracket drawing). No springs: on a mark this small an overshoot can't be seen, so a mark landing settles on `ease` like everything else.

@@ -1,5 +1,6 @@
 import { forwardRef, useState } from 'react'
 import { useArrived, useSettled } from '../hooks/useArrival'
+import { dimLabel, formatValue, scoresOn } from '../lib/room'
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
@@ -11,7 +12,10 @@ const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator
  * text — not the comment list itself. The forwarded ref is the textarea,
  * so the session view's C shortcut can focus it; ⌘/Ctrl+Enter posts.
  */
-const CommentThread = forwardRef(function CommentThread({ comments, you, onPost }, ref) {
+const CommentThread = forwardRef(function CommentThread(
+  { comments, you, split = [], scores = [], prompt, onPost },
+  ref,
+) {
   const [text, setText] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState(null)
@@ -40,7 +44,7 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
       {comments.length > 0 && (
         <NoteList settled={settled}>
           {comments.map((c) => (
-            <Note key={c.id} comment={c} you={you} settled={settled} />
+            <Note key={c.id} comment={c} you={you} split={split} scores={scores} settled={settled} />
           ))}
         </NoteList>
       )}
@@ -63,7 +67,7 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
             }
             if (e.key === 'Escape') e.currentTarget.blur()
           }}
-          placeholder={comments.length ? 'Reply to the room' : 'Start the discussion'}
+          placeholder={comments.length ? 'Reply to the room' : prompt || 'Start the discussion'}
           aria-label="Add a comment"
           rows={2}
           disabled={posting}
@@ -92,13 +96,27 @@ function NoteList({ settled, children }) {
 
 // A comment that arrives opens its own space as it fades in, so the reply
 // box below glides down instead of jumping while you might be typing in it.
-function Note({ comment: c, you, settled }) {
+function Note({ comment: c, you, split, scores, settled }) {
   const arrived = useArrived(settled)
+  const theirs = scoresOn(split, scores, c.author_email)
   return (
     <li className={`note${c.author_email === you ? ' is-you' : ''}${arrived ? ' is-arriving' : ''}`}>
       <div className="note__body">
         <div className="note__meta">
           <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
+          {theirs.length > 0 && (
+            // Where the author stands now on what the room is split on, so
+            // "I dropped it to 2" reads without looking back at the staves.
+            <span className="note__scores">
+              <span className="note__mark" aria-hidden="true" />
+              <span className="visually-hidden">Current score:</span>
+              {theirs.map(({ dim, value }) => (
+                <span key={dim.name} title={dim.name}>
+                  {dimLabel(dim.name)} <strong>{formatValue(dim, value)}</strong>
+                </span>
+              ))}
+            </span>
+          )}
           <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
         </div>
         <p className="note__text">{c.text}</p>

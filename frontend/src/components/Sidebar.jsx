@@ -4,6 +4,7 @@ import * as api from '../api'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { computeStats } from '../lib/stats'
 import Logo from './Logo'
+import { FinalBarline } from './PageBar'
 import { Avatar } from './PresenceIndicator'
 
 // How long the rail's labels take to fade in as it opens: the width
@@ -170,7 +171,10 @@ export default function Sidebar({ you, onLogout }) {
                   <SessionLink key={row.id} row={row} active={location.pathname === `/sessions/${row.id}`}>
                     <span className="rail__session-count">{queueLabel(row)}</span>
                     <span className="rail__progress" aria-hidden="true">
-                      <span style={{ transform: `scaleX(${row.total ? row.yours / row.total : 0})` }} />
+                      <span className="rail__progress-track">
+                        <span style={{ transform: `scaleX(${row.total ? row.yours / row.total : 0})` }} />
+                      </span>
+                      {row.total > 0 && row.yours === row.total && <FinalBarline className="rail__fine" height={8} />}
                     </span>
                   </SessionLink>
                 ))}

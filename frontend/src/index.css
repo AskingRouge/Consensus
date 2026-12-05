@@ -597,13 +597,26 @@ input[type='checkbox'] {
 }
 .rail__progress {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   height: 2px;
   margin-top: 7px;
+}
+.rail__progress-track {
+  flex: 1;
+  height: 2px;
   border-radius: 2px;
   background: var(--rail-track);
   overflow: hidden;
 }
-.rail__progress span {
+/* All scored: the line ends in a final barline, which overhangs the 2px
+   line without changing the row's height. */
+.rail__fine {
+  flex: none;
+  color: var(--rail-ink-2);
+}
+.rail__progress-track span {
   display: block;
   height: 100%;
   background: var(--rail-you);
@@ -725,7 +738,7 @@ input[type='checkbox'] {
   min-width: 0;
 }
 @media (max-width: 1439px) {
-  .page-bar .progress__track {
+  .page-bar .progress__line {
     display: none;
   }
 }
@@ -744,6 +757,18 @@ input[type='checkbox'] {
   font-size: var(--text-sm);
   color: var(--ink-2);
   white-space: nowrap;
+}
+.progress__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 4px;
+}
+/* Every item scored: the bar ends in a final barline, in ink like the
+   staves. It overhangs the 4px bar, so nothing around it moves. */
+.progress__fine {
+  flex: none;
+  color: var(--ink);
 }
 .progress__track {
   width: 140px;
@@ -1546,7 +1571,6 @@ input[type='checkbox'] {
   flex-basis: 100%;
   margin: 0;
 }
-.work-empty,
 /* Loaded content that replaces a visible placeholder fades in over it.
    A fast load never shows the placeholder, so its page is simply there. */
 .work.is-revealing,
@@ -1558,6 +1582,89 @@ input[type='checkbox'] {
   max-width: 34rem;
   margin: var(--s-7) auto;
   padding: 0 var(--s-5);
+}
+.work-empty {
+  max-width: 40rem;
+  margin: var(--s-7) auto;
+  padding: 0 var(--s-5);
+}
+.work-empty__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.work-empty .error-text {
+  margin: calc(-1 * var(--s-5)) 0 var(--s-5);
+}
+.work-empty .work-empty__csv {
+  font-size: var(--text-sm);
+}
+/* One item's shape, ready to copy as a starting file. */
+.sample {
+  position: relative;
+  margin: 0 0 var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.sample figcaption {
+  padding: var(--s-2) 72px var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.sample pre {
+  margin: 0;
+  padding: var(--s-3);
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.sample pre code {
+  padding: 0;
+  background: none;
+  line-height: inherit;
+  font-weight: 400;
+  color: var(--ink);
+}
+.sample__copy {
+  position: absolute;
+  top: 3px;
+  right: var(--s-1);
+}
+/* A file held over the session: the page stays visible behind a dashed
+   frame, and a label says what dropping will do. */
+.drop-target {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  outline: 2px dashed var(--you);
+  outline-offset: -10px;
+  pointer-events: none;
+}
+.drop-target p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  text-align: center;
+}
+.drop-target strong {
+  font-size: var(--text-md);
+  color: var(--you-ink);
+}
+.drop-target span {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
 }
 .work-empty h2,
 .work-error h2 {
@@ -2153,6 +2260,28 @@ kbd {
   color: var(--ink-3);
   margin-bottom: 2px;
 }
+.note__scores {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.note__scores strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* A mark like the ones on the staves: theirs ink, yours violet. */
+.note__mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  align-self: center;
+}
+.note.is-you .note__mark {
+  background: var(--you);
+}
 .note__author {
   font-weight: 600;
   color: var(--ink);
@@ -2575,6 +2704,18 @@ kbd {
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
+/* Said once, right after you score your last item. */
+.overview__head .overview__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+  color: var(--ink);
+}
+.overview__fine {
+  flex: none;
+  color: var(--ink);
+}
 .overview__scroll {
   flex: 1;
   min-height: 0;
@@ -2742,8 +2883,17 @@ kbd {
 .keys-help h2 {
   font-size: var(--text-md);
 }
+.keys-help h3 {
+  margin: var(--s-4) 0 var(--s-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
 .keys-help dl {
-  margin: 0 0 var(--s-4);
+  margin: 0;
+}
+.keys-help__group:last-of-type {
+  margin-bottom: var(--s-5);
 }
 .keys-help dl div {
   display: grid;

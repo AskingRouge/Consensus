@@ -1,4 +1,5 @@
 import { itemState, overviewOrder, readDimension } from '../../lib/room'
+import { FinalBarline } from '../PageBar'
 import MiniAxis from './MiniAxis'
 
 /**
@@ -7,7 +8,7 @@ import MiniAxis from './MiniAxis'
  * the disagreement when it's past the threshold. Choosing a row opens it
  * in the scoring view.
  */
-export default function Overview({ items, scoresByItem, session, you, onOpen }) {
+export default function Overview({ items, scoresByItem, session, you, finished = false, onOpen }) {
   const ordered = overviewOrder(items, scoresByItem, session.rubric)
   const states = Object.fromEntries(items.map((i) => [i.id, itemState(i, scoresByItem[i.id] || [], you)]))
   const open = items.filter((i) => states[i.id].needsDiscussion).length
@@ -22,6 +23,14 @@ export default function Overview({ items, scoresByItem, session, you, onOpen }) 
           <span className="is-pencil">{open} need discussion</span> · {discussed} discussed
           {sealed > 0 && ` · ${sealed} sealed until you score`}
         </p>
+        {finished && (
+          // Said once, on the visit where you scored your last item.
+          <p className="overview__done">
+            <FinalBarline className="overview__fine" />
+            You&rsquo;ve scored all {items.length}.{' '}
+            {open === 0 ? 'Nothing needs discussion right now.' : `The room has ${open} to talk through.`}
+          </p>
+        )}
       </header>
 
       <div className="overview__scroll">

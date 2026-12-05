@@ -2,6 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   deltaLabel,
+  dimLabel,
+  formatValue,
+  scoresOn,
+  splitPrompt,
   digitInput,
   disagreementWeight,
   itemState,
@@ -161,4 +165,54 @@ test("orderPresence sorts by email, keeping each person's tabs together", () => 
     ['a@x i1', 'm@x i2', 'm@x i1'],
   )
   assert.deepEqual(orderPresence(null), [])
+})
+
+test('dimLabel keeps the first word as written', () => {
+  assert.equal(dimLabel('Course-Scope Adherence'), 'Course-Scope')
+  assert.equal(dimLabel('Safety/Appropriateness'), 'Safety')
+  assert.equal(dimLabel('Helpfulness'), 'Helpfulness')
+})
+
+test('formatValue writes pass/fail as words and scales as numbers', () => {
+  assert.equal(formatValue(passFail, 1), 'Pass')
+  assert.equal(formatValue(passFail, 0), 'Fail')
+  assert.equal(formatValue(scale, 4), '4')
+})
+
+test('scoresOn picks one reviewer’s visible values on the given dimensions', () => {
+  const retrieval = { name: 'Retrieval Quality', type: 'scale', scale_max: 5 }
+  const scores = [
+    { reviewer_email: 'a@x', rubric_scores: { 'Retrieval Quality': 2, 'Safety/Appropriateness': 1 } },
+    { reviewer_email: 'b@x', hidden: true },
+  ]
+  assert.deepEqual(
+    scoresOn([retrieval, passFail, scale], scores, 'a@x').map((s) => [s.dim.name, s.value]),
+    [
+      ['Retrieval Quality', 2],
+      ['Safety/Appropriateness', 1],
+    ],
+  )
+  assert.deepEqual(scoresOn([retrieval], scores, 'b@x'), [], 'hidden scores stay hidden')
+  assert.deepEqual(scoresOn([retrieval], scores, 'c@x'), [])
+})
+
+test('splitPrompt names the split and asks for your reasoning', () => {
+  const scores = [
+    { reviewer_email: 'me@x', rubric_scores: { 'Course-Scope Adherence': 4, 'Safety/Appropriateness': 0 } },
+    { reviewer_email: 'a@x', rubric_scores: { 'Course-Scope Adherence': 2, 'Safety/Appropriateness': 1 } },
+  ]
+  assert.equal(splitPrompt([], scores, 'me@x'), null)
+  assert.equal(splitPrompt([scale], scores, 'me@x'), 'Course-Scope Adherence is split, 2 to 4. Say why you gave it 4.')
+  assert.equal(
+    splitPrompt([passFail], scores, 'me@x'),
+    'Safety/Appropriateness is split between pass and fail. Say why you marked it fail.',
+  )
+  assert.equal(
+    splitPrompt([scale], scores, 'new@x'),
+    'Course-Scope Adherence is split, 2 to 4. Say where you’d put it.',
+  )
+  assert.equal(
+    splitPrompt([scale, passFail], scores, 'me@x'),
+    'Course-Scope Adherence and Safety/Appropriateness are split. Say why you scored them as you did.',
+  )
 })

@@ -25,16 +25,43 @@ const STATUS_LABEL = {
 const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
 const SHORTCUTS = [
-  ['J / K', 'Next / previous item'],
-  ['↑ / ↓', 'Move through the item list (Home / End for the first / last)'],
-  ['1–9', 'Score the highlighted dimension'],
-  ['P / F', 'Pass / fail'],
-  ['Enter', 'Submit and go to the next item you haven’t scored (in a blind session, the first Enter reveals the room)'],
-  ['Shift Enter', 'Submit and stay'],
-  ['C', 'Write in the discussion'],
-  [`${MOD} Enter`, 'Post a comment'],
-  ['?', 'Show these shortcuts'],
+  [
+    'Move',
+    [
+      ['J / K', 'Next / previous item'],
+      ['↑ / ↓', 'Move through the item list'],
+      ['Home / End', 'First / last item in the list'],
+    ],
+  ],
+  [
+    'Score',
+    [
+      ['1–9', 'Score the highlighted dimension'],
+      ['P / F', 'Pass / fail'],
+      ['Enter', 'Submit and go to the next item you haven’t scored'],
+      ['Enter, Enter', 'In a blind session: submit and show the room, then move on'],
+      ['Shift Enter', 'Submit and stay'],
+    ],
+  ],
+  [
+    'Discuss',
+    [
+      ['C', 'Write in the discussion'],
+      [`${MOD} Enter`, 'Post a comment'],
+      ['Esc', 'Leave the comment box'],
+    ],
+  ],
+  ['Help', [['?', 'Show or hide these shortcuts']]],
 ]
+
+// The first item of a batch, as the empty session shows it.
+const SAMPLE_BATCH = `[
+  {
+    "question": "What is the withdrawal deadline?",
+    "retrieved_context": "syllabus.pdf p.2: The last day to withdraw is March 3.",
+    "generated_answer": "The withdrawal deadline is March 3rd."
+  }
+]`
 
 const FLASH_GAP_MS = 2000
 
@@ -61,6 +88,10 @@ export default function SessionView({ you }) {
   const [revealedItemId, setRevealedItemId] = useState(null)
   const [scoreError, setScoreError] = useState(null)
   const [uploading, setUploading] = useState(false)
+  // A file is being dragged over the page; dropping it adds its items.
+  const [dragging, setDragging] = useState(false)
+  // You scored your last item during this visit: the overview says so once.
+  const [justFinished, setJustFinished] = useState(false)
   const [uploadError, setUploadError] = useState(null)
   const [blindError, setBlindError] = useState(null)
   const [flashes, setFlashes] = useState({}) // item id -> counter, replays the row highlight
@@ -78,6 +109,7 @@ export default function SessionView({ you }) {
   // `submitting`, so two quick presses can't send the score twice.
   const inFlight = useRef(false)
   const keyHandler = useRef(null)
+  const dropHandler = useRef(null)
   const announceTimer = useRef(null)
 
   // A score update — whether it arrives live over the socket or comes
@@ -202,6 +234,57 @@ export default function SessionView({ you }) {
     main?.querySelector('.reading')?.scrollTo?.({ top: 0 })
   }, [selectedItemId, view])
 
+  // The tab carries your progress, so it reads at a glance from another tab.
+  useEffect(() => {
+    if (!session || !items) return
+    const left = items.filter((i) => !(scoresByItem[i.id] || []).some((s) => s.reviewer_email === you)).length
+    const where = items.length === 0 ? 'no items' : left === 0 ? 'all scored' : `${left} left`
+    document.title = `${session.name} · ${where} · Consensus`
+  }, [session, items, scoresByItem, you])
+  useEffect(() => () => void (document.title = 'Consensus'), [])
+
+  // Drop a JSON or CSV file anywhere on the session to add its items.
+  // Only drags that carry files count, so dragging text into the comment
+  // box works as usual.
+  useEffect(() => {
+    let depth = 0
+    const carriesFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files')
+    const enter = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      depth += 1
+      setDragging(true)
+    }
+    const over = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = dropHandler.current ? 'copy' : 'none'
+    }
+    const leave = (e) => {
+      if (!carriesFiles(e)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) setDragging(false)
+    }
+    const drop = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      depth = 0
+      setDragging(false)
+      const file = e.dataTransfer.files?.[0]
+      if (file) dropHandler.current?.(file)
+    }
+    window.addEventListener('dragenter', enter)
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragenter', enter)
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [])
+
   async function load() {
     try {
       const [sessionData, itemsData, scoresData, commentsData] = await Promise.all([
@@ -235,17 +318,29 @@ export default function SessionView({ you }) {
     setCommentsByItem(groupByItem(commentsData))
   }
 
-  async function handleUpload(e) {
+  function handleUpload(e) {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (file) addFile(file)
+  }
+
+  // addFile adds a batch from the file picker or a file dropped on the page.
+  async function addFile(file) {
+    if (uploading) return
+    if (!/\.(json|csv)$/i.test(file.name)) {
+      setUploadError(`${file.name} isn’t a JSON or CSV file.`)
+      return
+    }
     setUploading(true)
     setUploadError(null)
     try {
+      const before = items?.length || 0
       await api.uploadItems(sessionId, file)
       const fresh = await api.listItems(sessionId)
       setItems(fresh)
       announceChange()
       setSelectedItemId((cur) => cur ?? fresh[0]?.id ?? null)
+      const added = fresh.length - before
+      setAnnouncement(`Added ${added} ${added === 1 ? 'item' : 'items'} from ${file.name}.`)
     } catch (err) {
       setUploadError(err.message)
     } finally {
@@ -420,11 +515,15 @@ export default function SessionView({ you }) {
       // nothing waits on the reveal, and the next Enter moves on.
       const stay = willReveal
       setRevealedItemId(stay ? itemId : null)
+      // This was the last item you hadn't scored.
+      const finished = !isScored(itemId) && leftToScore === 1
+      if (finished) setJustFinished(true)
       const next = advance && !stay ? nextUnscored(items, itemId, isScored) : null
       if (next) select(next.id)
       setAnnouncement(
         `Saved your score for item ${selectedItem.order_index + 1}.` +
           (stay ? ' The other reviewers’ scores are showing. Press Enter for the next item.' : '') +
+          (finished ? ` You’ve scored all ${items.length} items.` : '') +
           (next ? ` Item ${next.order_index + 1} of ${items.length}: ${next.question}` : ''),
       )
     } catch (err) {
@@ -510,6 +609,7 @@ export default function SessionView({ you }) {
   }
 
   keyHandler.current = onKey
+  dropHandler.current = addFile
 
   return (
     <>
@@ -603,23 +703,35 @@ export default function SessionView({ you }) {
         disabled={uploading}
         tabIndex={-1}
       />
+      {dragging && (
+        <div className="drop-target" aria-hidden="true">
+          <p>
+            <strong>Drop to add items</strong>
+            <span>JSON or CSV, added to {session.name}</span>
+          </p>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="work-empty">
           <h2>No items yet</h2>
-          <p>
-            Add a JSON or CSV batch. Each item needs a <code>question</code>, the <code>retrieved_context</code> the
-            model was given, and its <code>generated_answer</code>.
-          </p>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {uploading ? 'Adding…' : 'Add items'}
-          </button>
+          <p>Add a batch to start scoring: a JSON or CSV file from your evaluation run.</p>
+          <div className="work-empty__actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploading ? 'Adding…' : 'Add items'}
+            </button>
+            <span>or drop the file anywhere on this page</span>
+          </div>
           {uploadError && <p className="error-text small">{uploadError}</p>}
+          <SampleBatch />
+          <p className="work-empty__csv">
+            A CSV works the same way, with the header row <code>question,retrieved_context,generated_answer</code>.
+          </p>
         </div>
       ) : view === 'overview' ? (
         <Overview
@@ -627,6 +739,7 @@ export default function SessionView({ you }) {
           scoresByItem={scoresByItem}
           session={session}
           you={you}
+          finished={justFinished && leftToScore === 0}
           onOpen={(id) => {
             select(id)
             setView('scoring')
@@ -679,6 +792,8 @@ export default function SessionView({ you }) {
               <Reading
                 ref={commentRef}
                 item={selectedItem}
+                rubric={session.rubric}
+                scores={scoresFor(selectedItem.id)}
                 position={items.indexOf(selectedItem) + 1}
                 total={items.length}
                 viewers={uniqueViewers(presence, selectedItem.id, you)}
@@ -717,6 +832,8 @@ export default function SessionView({ you }) {
                   ref={commentRef}
                   className="work__discussion"
                   item={selectedItem}
+                  rubric={session.rubric}
+                  scores={scoresFor(selectedItem.id)}
                   comments={commentsByItem[selectedItem.id] || []}
                   you={you}
                   onPostComment={handlePostComment}
@@ -729,16 +846,21 @@ export default function SessionView({ you }) {
 
       <dialog ref={helpRef} className="keys-help" aria-labelledby="keys-help-title">
         <h2 id="keys-help-title">Keyboard</h2>
-        <dl>
-          {SHORTCUTS.map(([k, what]) => (
-            <div key={k}>
-              <dt>
-                <kbd>{k}</kbd>
-              </dt>
-              <dd>{what}</dd>
-            </div>
-          ))}
-        </dl>
+        {SHORTCUTS.map(([group, keys]) => (
+          <section key={group} className="keys-help__group" aria-label={group}>
+            <h3>{group}</h3>
+            <dl>
+              {keys.map(([k, what]) => (
+                <div key={k}>
+                  <dt>
+                    <kbd>{k}</kbd>
+                  </dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
         <form method="dialog">
           <button type="submit" className="btn">
             Close
@@ -746,6 +868,38 @@ export default function SessionView({ you }) {
         </form>
       </dialog>
     </>
+  )
+}
+
+// SampleBatch shows the shape of one item, with a button to copy it as a
+// starting file.
+function SampleBatch() {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <figure className="sample">
+      <figcaption>Each item is a question, the context the model retrieved, and the answer it gave:</figcaption>
+      <pre>
+        <code>{SAMPLE_BATCH}</code>
+      </pre>
+      <button
+        type="button"
+        className="btn btn--text sample__copy"
+        onClick={() =>
+          navigator.clipboard
+            ?.writeText(SAMPLE_BATCH)
+            .then(() => setCopied(true))
+            // Clipboard blocked: the sample is still there to select.
+            .catch(() => {})
+        }
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </figure>
   )
 }
 

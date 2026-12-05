@@ -11,6 +11,56 @@ export function shortDim(name) {
   return first.toLowerCase()
 }
 
+// dimLabel is a dimension's first word as written, for labels beside a
+// value: "Course-Scope Adherence" -> "Course-Scope".
+export function dimLabel(name) {
+  return name.trim().split(/[\s/]+/)[0] || name
+}
+
+// formatValue writes one score the way the dock shows it: a number, or
+// Pass / Fail.
+export function formatValue(dim, value) {
+  if (dim.type === 'pass_fail') return value === 1 ? 'Pass' : 'Fail'
+  return formatNumber(value)
+}
+
+// scoresOn picks one reviewer's visible values on the given dimensions,
+// in rubric order: [{ dim, value }]. Hidden scores and dimensions they
+// haven't scored are left out.
+export function scoresOn(dims, itemScores, email) {
+  const score = itemScores.find((s) => s.reviewer_email === email && !s.hidden)
+  if (!score) return []
+  return dims
+    .filter((d) => score.rubric_scores?.[d.name] !== undefined)
+    .map((d) => ({ dim: d, value: score.rubric_scores[d.name] }))
+}
+
+// splitPrompt is the empty discussion box's prompt on an item the room is
+// split on: it names the split and asks for your reasoning (or, if you
+// haven't scored it, where you'd put it). Null when nothing is split.
+export function splitPrompt(dims, itemScores, you) {
+  if (!dims.length) return null
+  const yours = scoresOn(dims, itemScores, you)
+  if (dims.length > 1) {
+    const named = dims.length === 2 ? `${dims[0].name} and ${dims[1].name}` : `${dims.length} dimensions`
+    return `${named} are split. ${yours.length ? 'Say why you scored them as you did.' : 'Say where you’d put them.'}`
+  }
+  const dim = dims[0]
+  const values = itemScores
+    .filter((s) => !s.hidden && s.rubric_scores?.[dim.name] !== undefined)
+    .map((s) => s.rubric_scores[dim.name])
+  let split
+  if (dim.type === 'pass_fail') split = `${dim.name} is split between pass and fail.`
+  else if (values.length)
+    split = `${dim.name} is split, ${formatNumber(Math.min(...values))} to ${formatNumber(Math.max(...values))}.`
+  else split = `${dim.name} is split.`
+  if (!yours.length) return `${split} Say where you’d put it.`
+  const mine = yours[0].value
+  return dim.type === 'pass_fail'
+    ? `${split} Say why you marked it ${mine === 1 ? 'pass' : 'fail'}.`
+    : `${split} Say why you gave it ${formatNumber(mine)}.`
+}
+
 export function initials(email) {
   return email.split('@')[0].slice(0, 2).toUpperCase()
 }

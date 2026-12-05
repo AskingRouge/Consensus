@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { splitPrompt } from '../../lib/room'
 import CommentThread from '../CommentThread'
 import { Avatar } from '../PresenceIndicator'
 
@@ -9,7 +10,21 @@ import { Avatar } from '../PresenceIndicator'
  * layout, which places it after the room instead.
  */
 const Reading = forwardRef(function Reading(
-  { item, position, total, viewers, comments, you, onPrev, onNext, onPostComment, onShowKeys, discussion = true },
+  {
+    item,
+    rubric,
+    scores,
+    position,
+    total,
+    viewers,
+    comments,
+    you,
+    onPrev,
+    onNext,
+    onPostComment,
+    onShowKeys,
+    discussion = true,
+  },
   commentRef,
 ) {
   return (
@@ -66,7 +81,15 @@ const Reading = forwardRef(function Reading(
       </section>
 
       {discussion && (
-        <Discussion ref={commentRef} item={item} comments={comments} you={you} onPostComment={onPostComment} />
+        <Discussion
+          ref={commentRef}
+          item={item}
+          rubric={rubric}
+          scores={scores}
+          comments={comments}
+          you={you}
+          onPostComment={onPostComment}
+        />
       )}
     </article>
   )
@@ -75,8 +98,15 @@ const Reading = forwardRef(function Reading(
 export default Reading
 
 /** The room's discussion of the open item, sealed until you've scored it in a blind session. */
-export const Discussion = forwardRef(function Discussion({ item, comments, you, onPostComment, className = '' }, ref) {
+export const Discussion = forwardRef(function Discussion(
+  { item, rubric, scores, comments, you, onPostComment, className = '' },
+  ref,
+) {
   const sealed = Boolean(item.results_hidden)
+  // The dimensions the room is split on. A discussed item keeps its split
+  // too: the conversation that settled it still reads against the scores.
+  const split = rubric.filter((d) => (item.disagreeing_dimensions || []).includes(d.name))
+  const open = item.flagged && item.discussion?.status !== 'discussed'
   return (
     <section className={`reading__block reading__discussion ${className}`.trim()} aria-labelledby="reading-talk">
       <h3 id="reading-talk">
@@ -92,6 +122,9 @@ export const Discussion = forwardRef(function Discussion({ item, comments, you, 
           ref={ref}
           comments={comments}
           you={you}
+          split={split}
+          scores={scores}
+          prompt={open ? splitPrompt(split, scores, you) : null}
           onPost={(text) => onPostComment(item.id, text)}
         />
       )}

@@ -28,18 +28,37 @@ export default function PageBar({ title, crumb, status, children }) {
 }
 
 /**
- * Your progress through a batch: "7 / 12 scored by you", with a bar.
+ * Your progress through a batch: "7 / 12 scored by you", with a bar. Once
+ * you've scored every item the bar ends in a final barline.
  */
 export function Progress({ done, total, label = 'scored by you' }) {
   const fraction = total ? done / total : 0
+  const complete = total > 0 && done === total
   return (
-    <div className="progress">
-      <span className="progress__track" aria-hidden="true">
-        <span style={{ transform: `scaleX(${fraction})` }} />
+    <div className={`progress${complete ? ' is-complete' : ''}`}>
+      <span className="progress__line" aria-hidden="true">
+        <span className="progress__track">
+          <span style={{ transform: `scaleX(${fraction})` }} />
+        </span>
+        {complete && <FinalBarline className="progress__fine" />}
       </span>
       <span>
         <strong>{done}</strong> / {total} {label}
       </span>
     </div>
+  )
+}
+
+/**
+ * The double bar that ends a piece of music, a thin line then a thick
+ * one: here it ends your pass through a batch once you've scored every
+ * item. Drawn in currentColor.
+ */
+export function FinalBarline({ className, height = 12 }) {
+  return (
+    <svg className={className} width="5" height={height} viewBox={`0 0 5 ${height}`} aria-hidden="true">
+      <rect x="0" y="0" width="1" height={height} fill="currentColor" />
+      <rect x="2.5" y="0" width="2.5" height={height} fill="currentColor" />
+    </svg>
   )
 }
