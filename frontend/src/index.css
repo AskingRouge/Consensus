@@ -707,7 +707,9 @@ input[type='checkbox'] {
   align-items: center;
   gap: var(--s-3);
   flex: 1 1 auto;
-  min-width: min(16rem, 40%);
+  /* The title gives way first: its ellipsis absorbs the squeeze, so the
+     controls on the right never get pushed off-screen. */
+  min-width: 0;
 }
 .page-bar__crumb {
   flex-shrink: 0;
@@ -734,8 +736,7 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
 }
 @media (max-width: 1439px) {
   .page-bar .progress__line {
@@ -1782,6 +1783,8 @@ kbd {
   color: var(--ink-3);
   font-weight: 400;
   font-size: var(--text-xs);
+  /* Each description is one line, so the menu sizes to the longest. */
+  white-space: nowrap;
 }
 .menu__item:hover {
   background: var(--sunken);
@@ -1907,7 +1910,7 @@ kbd {
   height: 26px;
   padding: 0 var(--s-2);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius);
   background: none;
   font: 500 var(--text-xs) / 1 var(--font-sans);
   color: var(--ink-2);
@@ -1998,6 +2001,17 @@ kbd {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Below the widest screens the list column is narrow enough that one
+   line cuts most questions short, so a question gets two. */
+@media (max-width: 1439px) {
+  .row__q {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
 }
 .row__meta {
   display: block;
@@ -2163,6 +2177,7 @@ kbd {
   font: 600 clamp(1.5rem, 1.1rem + 1vw, 1.875rem) / 1.22 var(--font-serif);
   letter-spacing: -0.01em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .reading__block {
   max-width: 68ch;
@@ -2184,6 +2199,8 @@ kbd {
   margin: 0;
   font: 400 1.0625rem / 1.6 var(--font-serif);
   white-space: pre-wrap;
+  /* Pasted URLs and paths break rather than widen the page. */
+  overflow-wrap: anywhere;
 }
 .reading__context p {
   color: var(--ink-reading);
@@ -2219,6 +2236,7 @@ kbd {
 }
 .note__body {
   min-height: 0;
+  min-width: 0;
 }
 /* A comment that comes in (or that you post) while the thread is open
    opens its own space as it fades in, so the reply box below glides down
@@ -2254,7 +2272,9 @@ kbd {
 }
 .note__meta {
   display: flex;
-  gap: var(--s-2);
+  /* A long name and the scores beside it wrap on a narrow screen. */
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
   align-items: baseline;
   font-size: var(--text-xs);
   color: var(--ink-3);
@@ -2283,6 +2303,8 @@ kbd {
   background: var(--you);
 }
 .note__author {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--ink);
   font-size: var(--text-sm);
@@ -2293,6 +2315,7 @@ kbd {
 .note__text {
   margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-width: 65ch;
 }
 .thread__form textarea {
@@ -2914,14 +2937,6 @@ kbd {
 /* Narrower screens: the room stacks under the item, and the discussion
    follows the room (SessionView renders it there) */
 @media (max-width: 1180px) {
-  /* The list is narrower here, so a question gets two lines. */
-  .row__q {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-  }
   .work__main {
     display: block;
     overflow-y: auto;
@@ -2964,7 +2979,10 @@ kbd {
   .page-bar {
     flex-wrap: wrap;
   }
+  /* The controls take their own line here, and wrap within it. */
   .page-bar__aside {
+    flex: 1 1 100%;
+    min-width: 0;
     flex-wrap: wrap;
     margin-left: 0;
   }

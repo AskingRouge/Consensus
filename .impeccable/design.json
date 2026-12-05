@@ -1058,12 +1058,12 @@
       {
         "name": "bar-progress",
         "value": "1439px",
-        "purpose": "Page bar drops the progress track."
+        "purpose": "Page bar drops the progress track; item questions get two lines."
       },
       {
         "name": "medium",
         "value": "1180px",
-        "purpose": "Rail folds by default; the room flows under the reading column with a sticky dock; item questions get two lines."
+        "purpose": "Rail folds by default; the room flows under the reading column with a sticky dock."
       },
       {
         "name": "desk",

@@ -289,7 +289,7 @@ Type scale in use: 12 / 13 / 14 / 16 / 18 / 22 / 28px, plus the two serif clamps
 
 ## Layout
 
-**The frame.** An indigo rail on the left (232px open, 64px folded) and a paper work area. Every page shares one sticky page bar (58px min height, `paper`, a `rule` hairline below) carrying crumb, title, and an aside with Live/Blind tags, your progress, members, and export. Page padding is 24px horizontally in the bar.
+**The frame.** An indigo rail on the left (232px open, 64px folded) and a paper work area. Every page shares one sticky page bar (58px min height, `paper`, a `rule` hairline below) carrying crumb, title, and an aside with Live/Blind tags, your progress, members, and export. When space runs short the title gives way first, ending in an ellipsis; the aside's controls never shrink. Page padding is 24px horizontally in the bar.
 
 **Session view.** Three columns at full width: the item list (`clamp(260px, 25%, 330px)`), the reading column (fluid, padded `clamp(24px, 4vw, 56px)`), and "The room" (`clamp(340px, 44%, 430px)` of the remaining width) with its staves scrolling and the score dock pinned at the bottom. The work area fills `100dvh` minus the bar; each column scrolls on its own.
 
@@ -300,11 +300,11 @@ Type scale in use: 12 / 13 / 14 / 16 / 18 / 22 / 28px, plus the two serif clamps
 **Spacing.** A 4px base: 4, 8, 12, 16, 24, 32, 48. Rows use 12px vertical padding with an 8px bleed for hover; sections are separated by 32 to 48px. Density is high; whitespace separates groups, hairlines separate rows.
 
 **Responsive behaviour.**
-- **≤1439px:** the page bar drops its progress track and keeps the count.
-- **≤1180px:** the rail folds to 64px by default (your own toggle wins; it is remembered); the room stops being a column and flows under the item's text, its staves on `surface`, with the score dock sticky at the bottom; the discussion moves below the room, so reviewers' marks come before the conversation about them (in the page order too, not just visually); item-list questions get two lines.
+- **≤1439px:** the page bar drops its progress track and keeps the count; item-list questions get two lines.
+- **≤1180px:** the rail folds to 64px by default (your own toggle wins; it is remembered); the room stops being a column and flows under the item's text, its staves on `surface`, with the score dock sticky at the bottom; the discussion moves below the room, so reviewers' marks come before the conversation about them (in the page order too, not just visually).
 - **≤1100px:** the dashboard goes single-column with the side column below; the page bar hides progress and presence; the ledger drops its reviewers column.
 - **≤860px:** login drops the indigo panel and shows a small brand above the form.
-- **≤760px:** the rail is always folded; the page bar wraps; the item list stacks above the reading column at 40vh; ledger rows compress to name and open count with the cell strip on its own line.
+- **≤760px:** the rail is always folded; the page bar wraps, its controls on their own line; the item list stacks above the reading column at 40vh; ledger rows compress to name and open count with the cell strip on its own line.
 
 ## Elevation & Depth
 
@@ -365,13 +365,13 @@ A square bracket in `pencil`, 2.2px, drawn on the left of the staff from the hig
 Your score, pinned under the staves on `paper` with a `rule` top border. A row per dimension: a 92px label and a row of equal 32px keys, one per value (two for pass/fail; a number input for long scales). The active row is `you-tint`; a chosen key fills `you` with white text and its kbd cap goes clear. Submit is the primary button with an Enter cap; Enter submits and moves to the next item. On a blind item where others have already scored, the button reads Submit & reveal and the first Enter stays so you can read the room; the hint underneath reads "Scores revealed · Enter for the next item" and the next Enter moves on. Nothing waits for the reveal to finish, a held Enter never counts twice, and a second press while the score is saving is ignored.
 
 ### Item List and Rehearsal-Number Box
-Rows are a 28px number column, the question (one line, two at ≤1180px) with a 12px meta line, and a side column with presence dots and the glyph. The number box is 26×22, 1.5px `ink` border, square, on `surface`. Selected: the row goes `you-tint` and the box fills `you` with white figures. Settled items (scored, nothing open) step back: `ink-3` text, `staff-strong` box. The list is one Tab stop, the open item's row; the arrow keys, Home and End move through the rows and open the one they land on, with the usual `you` focus ring. When a score lands live, the row flashes `you-tint-2` and fades over 1.2s.
+Rows are a 28px number column, the question (one line, two at ≤1439px) with a 12px meta line, and a side column with presence dots and the glyph. The number box is 26×22, 1.5px `ink` border, square, on `surface`. Selected: the row goes `you-tint` and the box fills `you` with white figures. Settled items (scored, nothing open) step back: `ink-3` text, `staff-strong` box. The list is one Tab stop, the open item's row; the arrow keys, Home and End move through the rows and open the one they land on, with the usual `you` focus ring. When a score lands live, the row flashes `you-tint-2` and fades over 1.2s.
 
 ### Item-List Glyph
 A 40×20 three-line staff in `rule` with one vertical stroke per dimension (3.5px, round caps) spanning that dimension's lowest to highest score. `ink-2` normally, `pencil` when over, `staff-strong` when settled. Hidden for sealed blind items.
 
 ### Mini-Axis
-The overview grid's and dashboard's cell: a 112px axis in `staff` with end ticks, a 3.25px dot per reviewer (yours violet, coincident values stacked upward), a 1.8px `pencil` underline bracket across an over-threshold spread, and a 12px delta label that turns `pencil` semibold when over.
+The overview grid's and dashboard's cell: a 112px axis in `staff` with end ticks, a 3.25px dot per reviewer (yours violet, coincident values stacked upward 4.5px apart; a stack taller than four packs tighter so it stays inside its row), a 1.8px `pencil` underline bracket across an over-threshold spread, and a 12px delta label that turns `pencil` semibold when over.
 
 ### Ledger Cell Strip
 On the dashboard, each session row carries a strip of 9×14px cells, one per item, 3px apart, 1.5px corners: filled `pencil` for open disagreement, `you` outline for yours to score, faded `pencil` outline for discussed, a short `staff` bar for settled. A key above the ledger explains them once.

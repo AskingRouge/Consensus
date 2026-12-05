@@ -111,5 +111,7 @@ function Status({ state }) {
     return <span className="is-pencil">{state.reopened ? 'Reopened' : 'Needs discussion'}</span>
   if (state.discussed) return <span>Discussed</span>
   if (!state.mine) return <span className="is-you">Yours to score</span>
+  // One score can't settle anything; it's agreement only once others weigh in.
+  if (state.scoredCount < 2) return <span className="muted">Waiting on others</span>
   return <span className="muted">Settled</span>
 }

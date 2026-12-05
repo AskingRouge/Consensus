@@ -2,6 +2,10 @@ import { deltaLabel, orderMarks } from '../../lib/room'
 
 const W = 112
 const AXIS_Y = 10
+const STEP = 4.5
+// How far a stack may climb above the axis and still sit inside its row:
+// four dots at the full step. Taller stacks pack tighter instead.
+const CLIMB = 3 * STEP
 
 /**
  * One dimension of one item on a short axis: a dot per reviewer (you in
@@ -17,11 +21,15 @@ export default function MiniAxis({ dim, reading, you }) {
   const x = (v) => 6 + ((v - lo) / Math.max(1, hi - lo)) * (W - 12)
 
   // Reviewers who gave the same value stack upward so none hides another.
+  const tally = new Map()
+  for (const m of reading.marks) tally.set(m.value, (tally.get(m.value) || 0) + 1)
+  const tallest = Math.max(...tally.values())
+  const step = tallest > 1 ? Math.min(STEP, CLIMB / (tallest - 1)) : STEP
   const seen = new Map()
   const dots = orderMarks(reading.marks, you).map((m) => {
     const n = seen.get(m.value) || 0
     seen.set(m.value, n + 1)
-    return { ...m, cx: x(m.value), cy: AXIS_Y - n * 4.5 }
+    return { ...m, cx: x(m.value), cy: AXIS_Y - n * step }
   })
   const label = deltaLabel(dim, reading)
 

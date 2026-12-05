@@ -39,7 +39,9 @@ export default function MembersPanel({ session, you, presence, onInvite, canTogg
         {session.members.map((m) => (
           <li key={m}>
             <Avatar email={m} />
-            <span className="members__email">{m}</span>
+            <span className="members__email" title={m}>
+              {m}
+            </span>
             <span className="members__tag">
               {[m === you && 'you', m === session.created_by && 'created it', here.has(m) && m !== you && 'here now']
                 .filter(Boolean)
