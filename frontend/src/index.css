@@ -169,7 +169,8 @@
   .specimen__bracket {
     animation-delay: 400ms !important;
   }
-  .skeleton {
+  .skeleton,
+  .thread__list.is-arriving {
     animation: none !important;
   }
 }
@@ -435,11 +436,10 @@ input[type='checkbox'] {
 .rail.is-collapsed {
   width: var(--rail-w-collapsed);
 }
-/* Text that only shows on the open rail fades in behind the widening
-   edge instead of being clipped by it. */
-.rail__section,
-.rail__user-email,
-.rail__link > span:not(.rail__icon) {
+/* When you open the rail, text that only shows on the open rail fades in
+   behind the widening edge instead of being clipped by it. On a page load
+   or a move between pages it is simply there. */
+.rail.is-opening :is(.rail__section, .rail__user-email, .rail__link > span:not(.rail__icon)) {
   animation: fade-in var(--dur) var(--ease) 60ms backwards;
 }
 .rail__chevron {
@@ -1572,11 +1572,10 @@ input[type='checkbox'] {
   margin: 0;
 }
 .work-empty,
-/* Loaded content replaces its placeholder with a short fade, not a cut. */
-.work:not(.work--loading),
-.ledger,
-.splits,
-.desk__side,
+/* Loaded content that replaces a visible placeholder fades in over it.
+   A fast load never shows the placeholder, so its page is simply there. */
+.work.is-revealing,
+.desk.is-revealing :is(.ledger, .splits, .desk__side),
 .work-error {
   animation: fade-in var(--dur) var(--ease);
 }
@@ -1962,9 +1961,9 @@ kbd {
   margin-left: -4px;
   box-shadow: 0 0 0 1.5px var(--paper);
 }
-/* Someone arriving on an item fades in; leaving is immediate. */
-.row__here .avatar,
-.presence-row .avatar {
+/* Someone arriving on an item (after the session's first presence
+   snapshot) fades in; leaving is immediate. */
+.avatar.is-arriving {
   animation: fade-in var(--dur) var(--ease);
 }
 .row__flash {
@@ -2131,12 +2130,39 @@ kbd {
   padding: 0;
 }
 .note {
+  display: grid;
+  grid-template-rows: 1fr;
   padding: var(--s-2) 0 var(--s-3);
   border-bottom: 1px solid var(--rule-soft);
 }
-/* A comment that comes in (or that you post) while the thread is open. */
+.note__body {
+  min-height: 0;
+}
+/* A comment that comes in (or that you post) while the thread is open
+   opens its own space as it fades in, so the reply box below glides down
+   with it rather than jumping. The first comment also opens the list's
+   spacing. */
 .note.is-arriving {
-  animation: arrive var(--dur) var(--ease);
+  animation: note-open var(--dur) var(--ease);
+}
+.note.is-arriving .note__body {
+  overflow: hidden;
+}
+@keyframes note-open {
+  from {
+    grid-template-rows: 0fr;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+}
+.thread__list.is-arriving {
+  animation: list-open var(--dur) var(--ease);
+}
+@keyframes list-open {
+  from {
+    margin-bottom: 0;
+  }
 }
 @keyframes arrive {
   from {
@@ -2869,6 +2895,11 @@ kbd {
   background: var(--sunken);
   border-radius: var(--radius);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+/* Placeholders keep the page's shape while a load is still fast, unseen. */
+.is-quiet .skeleton {
+  visibility: hidden;
+  animation: none;
 }
 @keyframes skeleton-pulse {
   50% {

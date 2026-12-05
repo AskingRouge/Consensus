@@ -4,6 +4,8 @@
 // storing anything. Kept clear of every colour that means something here:
 // violet (you), burnt orange (disagreement), green (Live) and red (errors).
 // The colours themselves are the --avatar-1…5 tokens in index.css.
+import { useArrived } from '../hooks/useArrival'
+
 const COLORS = [1, 2, 3, 4, 5].map((n) => `var(--avatar-${n})`)
 
 function colorFor(email) {
@@ -17,10 +19,10 @@ function initials(email) {
   return name.slice(0, 2).toUpperCase()
 }
 
-export function Avatar({ email, title }) {
+export function Avatar({ email, title, className }) {
   return (
     <span
-      className="avatar"
+      className={className ? `avatar ${className}` : 'avatar'}
       style={{ backgroundColor: colorFor(email) }}
       title={title || email}
       role="img"
@@ -32,12 +34,21 @@ export function Avatar({ email, title }) {
 }
 
 /**
+ * A presence badge that fades in if it mounted once presence had settled
+ * (someone arrived), not when the session opened with them already here.
+ */
+export function ArrivingAvatar({ settled, ...props }) {
+  const arrived = useArrived(settled)
+  return <Avatar {...props} className={arrived ? 'is-arriving' : undefined} />
+}
+
+/**
  * Renders every reviewer currently present, filtered to those viewing
  * `itemId` (or, if itemId is undefined, everyone in the session).
  * `you` is the current user's email, shown with a "(you)" suffix in the
  * tooltip so it's obvious which badge is yours.
  */
-export default function PresenceIndicator({ presence, itemId, you, emptyText = null }) {
+export default function PresenceIndicator({ presence, itemId, you, settled = true, emptyText = null }) {
   const inScope = itemId === undefined ? presence : presence.filter((p) => (p.item_id || '') === itemId)
   // One badge per person: a reviewer with two tabs open is still one person
   // here, as on the item rows. Keyed by email, so only someone actually
@@ -52,8 +63,9 @@ export default function PresenceIndicator({ presence, itemId, you, emptyText = n
   return (
     <div className="presence-row">
       {entries.map((p) => (
-        <Avatar
+        <ArrivingAvatar
           key={p.reviewer_email}
+          settled={settled}
           email={p.reviewer_email}
           title={p.reviewer_email === you ? `${p.reviewer_email} (you)` : p.reviewer_email}
         />

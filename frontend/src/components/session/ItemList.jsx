@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef } from 'react'
 import { FILTERS, formatNumber, matchesFilter, readDimension, shortDim, uniqueViewers } from '../../lib/room'
-import { Avatar } from '../PresenceIndicator'
+import { ArrivingAvatar } from '../PresenceIndicator'
 
 /**
  * The batch down the left: filter tabs with counts, then a row per item
@@ -13,7 +13,20 @@ import { Avatar } from '../PresenceIndicator'
  * leaves the list for the item itself.
  */
 const ItemList = forwardRef(function ItemList(
-  { items, states, scoresByItem, session, presence, you, filter, onFilter, selectedId, onSelect, flashes },
+  {
+    items,
+    states,
+    scoresByItem,
+    session,
+    presence,
+    presenceSettled,
+    you,
+    filter,
+    onFilter,
+    selectedId,
+    onSelect,
+    flashes,
+  },
   ref,
 ) {
   const counts = Object.fromEntries(
@@ -98,8 +111,9 @@ const ItemList = forwardRef(function ItemList(
                     {viewers.length > 0 && (
                       <span className="row__here">
                         {viewers.slice(0, 3).map((v) => (
-                          <Avatar
+                          <ArrivingAvatar
                             key={v.reviewer_email}
+                            settled={presenceSettled}
                             email={v.reviewer_email}
                             title={`${v.reviewer_email} is here`}
                           />

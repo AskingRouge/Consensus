@@ -6,6 +6,10 @@ import { computeStats } from '../lib/stats'
 import Logo from './Logo'
 import { Avatar } from './PresenceIndicator'
 
+// How long the rail's labels take to fade in as it opens: the width
+// transition (--dur, 220ms) plus the labels' 60ms head start for the edge.
+const RAIL_OPEN_MS = 300
+
 // 'collapsed' or 'expanded', set only when you click the toggle.
 const COLLAPSE_KEY = 'consensus:rail'
 // Pages dispatch this on window after a change that moves the rail's
@@ -34,6 +38,10 @@ export default function Sidebar({ you, onLogout }) {
   const [sessions, setSessions] = useState(null)
   const [stats, setStats] = useState(null)
   const [changes, setChanges] = useState(0)
+  // True for a moment after you open the rail, so its labels fade in behind
+  // the widening edge; at any other time (a page load, moving between
+  // pages) they are simply there.
+  const [opening, setOpening] = useState(false)
 
   useEffect(() => {
     const bump = () => setChanges((n) => n + 1)
@@ -51,6 +59,7 @@ export default function Sidebar({ you, onLogout }) {
 
   function toggle() {
     const next = collapsed ? 'expanded' : 'collapsed'
+    setOpening(next === 'expanded')
     setPreference(next)
     try {
       localStorage.setItem(COLLAPSE_KEY, next)
@@ -58,6 +67,12 @@ export default function Sidebar({ you, onLogout }) {
       // private browsing / storage disabled: the choice just won't persist
     }
   }
+
+  useEffect(() => {
+    if (!opening) return undefined
+    const timer = setTimeout(() => setOpening(false), RAIL_OPEN_MS)
+    return () => clearTimeout(timer)
+  }, [opening])
 
   // Refetch on every navigation and after every change a page announces:
   // cheap, and it's how a session you were just invited to (or just
@@ -89,7 +104,7 @@ export default function Sidebar({ you, onLogout }) {
   const onDashboard = location.pathname === '/'
 
   return (
-    <aside className={`rail${collapsed ? ' is-collapsed' : ''}`} aria-label="Sessions">
+    <aside className={`rail${collapsed ? ' is-collapsed' : opening ? ' is-opening' : ''}`} aria-label="Sessions">
       <div className="rail__top">
         <Link to="/" className="rail__brand" aria-label="Consensus, dashboard">
           <Logo size={26} wordmark={!collapsed} />

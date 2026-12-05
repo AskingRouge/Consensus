@@ -38,11 +38,11 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
   return (
     <div className="thread">
       {comments.length > 0 && (
-        <ol className="thread__list">
+        <NoteList settled={settled}>
           {comments.map((c) => (
             <Note key={c.id} comment={c} you={you} settled={settled} />
           ))}
-        </ol>
+        </NoteList>
       )}
 
       <form
@@ -83,15 +83,26 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
 
 export default CommentThread
 
+// The list mounts with the thread's first comment; if that comment arrived
+// live, the list's spacing opens with it instead of appearing at once.
+function NoteList({ settled, children }) {
+  const arrived = useArrived(settled)
+  return <ol className={`thread__list${arrived ? ' is-arriving' : ''}`}>{children}</ol>
+}
+
+// A comment that arrives opens its own space as it fades in, so the reply
+// box below glides down instead of jumping while you might be typing in it.
 function Note({ comment: c, you, settled }) {
   const arrived = useArrived(settled)
   return (
     <li className={`note${c.author_email === you ? ' is-you' : ''}${arrived ? ' is-arriving' : ''}`}>
-      <div className="note__meta">
-        <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
-        <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
+      <div className="note__body">
+        <div className="note__meta">
+          <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
+          <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
+        </div>
+        <p className="note__text">{c.text}</p>
       </div>
-      <p className="note__text">{c.text}</p>
     </li>
   )
 }

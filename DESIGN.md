@@ -391,13 +391,14 @@ Named moments:
 - **mark-land**: a mark scales up from 40% on `spring-land`. **mark-move**: a mark whose value changes slides along its column; it never re-lands.
 - **bracket-draw**: the stroke draws end to end. When the spread changes the bracket stretches with it (the CSS `d` property where supported; elsewhere it redraws in place); when the spread closes it fades out.
 - **stamp**: Discussed lands from 112% with a 2° tilt, 260ms, when it happens in front of you. Reopening brings the flag back with the arrival ease, and the bracket's stroke returns from `pencil-faded` to `pencil`.
-- **Staves make room**: when the flag, stamp or sealed note above them changes height, the staves slide from their old place (a FLIP) instead of jumping.
+- **Staves make room**: when the flag, stamp or sealed note above them changes height, the staves slide from their old place (a FLIP) instead of jumping. A slide that interrupts another carries on from where the staves are.
+- **A comment arriving** opens its own space as it fades in (220ms), so the reply box below glides down rather than jumping while you may be typing in it.
 - **Row flash**: a 1.2s violet wash on an item another reviewer just scored, commented on or marked, at most once every two seconds per row so a burst reads as one event.
-- **Presence**: a reviewer's badge fades in where they arrive, on the item's row and in the page bar, and goes at once when they leave. The "is here" line over the open item is drawn without motion, since it changes as you move between items.
+- **Presence**: a reviewer's badge fades in where they arrive, on the item's row and in the page bar, and goes at once when they leave. Whoever is already here when you open the session is simply there. The "is here" line over the open item is drawn without motion, since it changes as you move between items.
 - **Popovers** scale from 98% and drop 4px in, and fade out in 100ms, inert on the way out. **The shortcuts dialog** fades and settles in with its scrim and leaves faster.
 - **Press**: buttons, score keys, segmented controls, filter tabs and rail controls give to 97% at once and ease back on release. Rows and links change ground instead.
-- **The rail** animates its width; its labels fade in behind the widening edge and the chevron turns. Marks follow their staff at once while the panel changes width.
-- **Loaded content** (the session's work area, the dashboard's ledger and side column) replaces its skeleton with a short fade; errors and confirmations fade in.
+- **The rail** animates its width; when you open it, its labels fade in behind the widening edge, and the chevron turns. On a page load or a move between pages the labels are simply there. Marks follow their staff at once while the panel changes width.
+- **Loading**: placeholders keep the page's shape but only show if a load takes longer than 150ms; content that replaces a visible placeholder (the session's work area, the dashboard's ledger and side column) fades in over it, and a fast load is simply there. Errors and confirmations fade in.
 
 Under reduced motion nothing moves, scales or draws: arrivals fade in, values and brackets jump to their new place, presses darken without shrinking, the staves don't slide, and the skeleton pulse holds still.
 

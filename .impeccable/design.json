@@ -1006,12 +1006,17 @@
       {
         "name": "arrive",
         "value": "translateY(-4px) and fade, 220ms",
-        "purpose": "A flag (or reopened flag) and an incoming comment."
+        "purpose": "A flag (or reopened flag) arriving."
       },
       {
         "name": "staves-slide",
-        "value": "FLIP translateY from the old place, 260ms on ease",
+        "value": "FLIP translateY from the old place, 260ms on ease; an interrupting slide starts from the staves' current place",
         "purpose": "Staves making room when the flag, stamp or sealed note above them changes."
+      },
+      {
+        "name": "comment-open",
+        "value": "grid row 0fr to 1fr with its padding, plus fade, 220ms on ease (the first comment also opens the list's spacing); reduced motion: fade only",
+        "purpose": "An incoming or posted comment opening its own space, so the reply box glides down instead of jumping."
       },
       {
         "name": "row-flash",
@@ -1020,8 +1025,8 @@
       },
       {
         "name": "presence-arrive",
-        "value": "fade-in, dur (220ms) on ease; leaving is immediate",
-        "purpose": "A reviewer's badge arriving on an item row or in the page bar. The \"is here\" line over the open item is drawn without motion."
+        "value": "fade-in, dur (220ms) on ease, only after the session's first presence snapshot; leaving is immediate",
+        "purpose": "A reviewer's badge arriving on an item row or in the page bar. Those already present when you open the session, and the \"is here\" line over the open item, are drawn without motion."
       },
       {
         "name": "pop-in",
@@ -1040,13 +1045,13 @@
       },
       {
         "name": "rail",
-        "value": "width over 220ms; open-only labels fade in after 60ms; chevron turns 180deg",
-        "purpose": "The rail folding and opening."
+        "value": "width over 220ms; when you open it, open-only labels fade in after 60ms; chevron turns 180deg",
+        "purpose": "The rail folding and opening. On page loads and navigation the labels are simply there."
       },
       {
         "name": "loaded-fade",
-        "value": "fade, 220ms",
-        "purpose": "Loaded content replacing its skeleton; errors and confirmations appearing; presence badges arriving."
+        "value": "placeholders hidden for the first 150ms of a load; fade-in, dur (220ms) on ease, only when a visible placeholder is replaced",
+        "purpose": "Loading without a flash: a fast load is simply there; a slow one shows placeholders and fades in over them."
       },
       {
         "name": "reduced-motion",

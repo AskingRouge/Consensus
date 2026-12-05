@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as api from '../api'
+import { useSlowLoad } from '../hooks/useSlowLoad'
 import { CELL_LABEL, dashboardView } from '../lib/dashboard'
 import { shortDim } from '../lib/room'
 import { defaultSessionOptions, optionsError, toRequest } from '../lib/sessionOptions'
@@ -21,6 +22,7 @@ export default function Dashboard({ you }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
+  const load = useSlowLoad(!view && !error)
 
   useEffect(() => {
     let cancelled = false
@@ -53,11 +55,11 @@ export default function Dashboard({ you }) {
         )}
       </PageBar>
 
-      <div className="desk">
+      <div className={`desk${load.reveal ? ' is-revealing' : ''}`}>
         <div className="desk__main">
           {creating && <CreateSession onCancel={view?.rows.length ? () => setCreating(false) : null} />}
           {error && <p className="error-text">{error}</p>}
-          {!view && !error ? <DeskSkeleton /> : view && <Ledger view={view} />}
+          {!view && !error ? <DeskSkeleton quiet={!load.placeholder} /> : view && <Ledger view={view} />}
           {view && <ByDimension dimensions={view.dimensions} />}
         </div>
 
@@ -331,9 +333,9 @@ function CreateSession({ onCancel }) {
   )
 }
 
-function DeskSkeleton() {
+function DeskSkeleton({ quiet }) {
   return (
-    <div aria-busy="true">
+    <div aria-busy="true" className={quiet ? 'is-quiet' : undefined}>
       <div className="skeleton" style={{ height: 28, width: '60%', marginBottom: 12 }} />
       <div className="skeleton" style={{ height: 14, width: '40%', marginBottom: 40 }} />
       {[0, 1, 2, 3].map((n) => (

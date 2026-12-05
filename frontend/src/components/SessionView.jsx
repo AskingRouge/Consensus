@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import * as api from '../api'
+import { useSettled } from '../hooks/useArrival'
 import useMediaQuery from '../hooks/useMediaQuery'
+import { useSlowLoad } from '../hooks/useSlowLoad'
 import { useWebSocket } from '../hooks/useWebSocket'
 import { digitInput, itemState, matchesFilter, nextUnscored, uniqueViewers } from '../lib/room'
 import PageBar, { Progress } from './PageBar'
@@ -163,6 +165,11 @@ export default function SessionView({ you }) {
     // change what you're allowed to see, so reload everything.
     onSessionUpdate: () => load(),
   })
+  // Who's here when you open the session is simply there; only someone
+  // arriving after the first presence snapshot fades in. The snapshot can
+  // land before the session's data, so this waits for the page to be drawn.
+  const presenceSettled = useSettled(presence.length > 0 && session && items ? sessionId : null)
+  const pageLoad = useSlowLoad(!error && (!session || !items))
 
   useEffect(() => {
     load()
@@ -293,12 +300,15 @@ export default function SessionView({ you }) {
   }
 
   if (!session || !items) {
+    // The placeholders hold the page's shape from the start but only show
+    // if the load is slow (see useSlowLoad).
+    const quiet = pageLoad.placeholder ? '' : ' is-quiet'
     return (
       <>
-        <header className="page-bar" aria-busy="true">
+        <header className={`page-bar${quiet}`} aria-busy="true">
           <div className="skeleton" style={{ height: 18, width: 260 }} />
         </header>
-        <div className="work work--loading" aria-hidden="true">
+        <div className={`work work--loading${quiet}`} aria-hidden="true">
           <div className="work__list">
             {[0, 1, 2, 3, 4].map((n) => (
               <div key={n} className="skeleton skeleton-row" />
@@ -517,7 +527,7 @@ export default function SessionView({ you }) {
           </div>
         )}
         {items.length > 0 && <Progress done={items.length - leftToScore} total={items.length} />}
-        <PresenceIndicator presence={presence} itemId={undefined} you={you} />
+        <PresenceIndicator presence={presence} itemId={undefined} you={you} settled={presenceSettled} />
         <Popover label={`Members · ${session.members.length}`}>
           <MembersPanel
             session={session}
@@ -603,7 +613,7 @@ export default function SessionView({ you }) {
           }}
         />
       ) : (
-        <div className="work">
+        <div className={`work${pageLoad.reveal ? ' is-revealing' : ''}`}>
           <a
             className="skip-link"
             href="#your-score"
@@ -622,6 +632,7 @@ export default function SessionView({ you }) {
               scoresByItem={scoresByItem}
               session={session}
               presence={presence}
+              presenceSettled={presenceSettled}
               you={you}
               filter={filter}
               onFilter={setFilter}
