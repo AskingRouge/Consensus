@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { prefersReducedMotion, useArrived, useSettled } from '../../hooks/useArrival'
 import { formatNumber, orderMarks, readDimension } from '../../lib/room'
 import ScoreDock from './ScoreDock'
 import Staff from './Staff'
@@ -39,7 +40,20 @@ export default function Room({
 
   const complete = session.rubric.every((dim) => draft[dim.name] !== undefined)
   const members = session.members.length
-  const [stavesRef, width] = useWidth(380)
+  const [stavesRef, width, resizing] = useWidth(380)
+
+  // Opening an item draws it as it stands; only what changes after that
+  // moves. A blind item unsealing while it's open is the reveal: the
+  // room's marks land in column order and brackets draw after the last.
+  const settled = useSettled(item.id)
+  const revealing = useReveal(item.id, sealed)
+  const reveal = revealing ? (i) => revealDelay(i, columns.length) : null
+
+  // The flag, stamp or sealed note above the staves can change height
+  // while the item is open; the staves slide to their new place instead
+  // of jumping.
+  const slot = sealed ? `sealed:${hiddenCount > 0}` : `${item.flagged}:${item.discussion?.status || ''}`
+  useSlide(stavesRef, item.id, slot)
 
   return (
     <section
@@ -54,7 +68,9 @@ export default function Room({
       </header>
 
       <div className="room__body">
-        {!sealed && <DiscussionState key={item.id} item={item} you={you} onSetDiscussion={onSetDiscussion} />}
+        {!sealed && (
+          <DiscussionState key={item.id} item={item} you={you} settled={settled} onSetDiscussion={onSetDiscussion} />
+        )}
 
         {sealed && hiddenCount > 0 && (
           <p className="room__sealed">
@@ -63,18 +79,19 @@ export default function Room({
           </p>
         )}
 
-        <div className="room__staves" ref={stavesRef}>
+        <div className={`room__staves${resizing ? ' is-resizing' : ''}`} ref={stavesRef}>
           {session.rubric.map((dim, i) => (
             <Staff
-              key={dim.name}
+              key={`${item.id}:${dim.name}`}
               dim={dim}
               reading={readings[i]}
               columns={columns}
               you={you}
               draft={draft[dim.name]}
               threshold={session.disagreement_threshold}
-              itemKey={item.id}
               width={width}
+              settled={settled}
+              reveal={reveal}
             />
           ))}
         </div>
@@ -97,7 +114,7 @@ export default function Room({
   )
 }
 
-function DiscussionState({ item, you, onSetDiscussion }) {
+function DiscussionState({ item, you, settled, onSetDiscussion }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const d = item.discussion
@@ -121,7 +138,7 @@ function DiscussionState({ item, you, onSetDiscussion }) {
 
   if (discussed) {
     return (
-      <div className="stamp" key={`${item.id}:discussed`}>
+      <Arrive key="stamp" className="stamp" settled={settled}>
         <div className="stamp__mark">
           <strong>Discussed</strong>
           <span>
@@ -132,12 +149,12 @@ function DiscussionState({ item, you, onSetDiscussion }) {
           Reopen
         </button>
         {error && <p className="error-text small">{error}</p>}
-      </div>
+      </Arrive>
     )
   }
 
   return (
-    <div className="flag">
+    <Arrive key="flag" className="flag" settled={settled}>
       <div className="flag__text">
         <strong>Needs discussion</strong>
         <span>{(item.disagreeing_dimensions || []).join(', ')}</span>
@@ -153,8 +170,66 @@ function DiscussionState({ item, you, onSetDiscussion }) {
         Mark discussed
       </button>
       {error && <p className="error-text small">{error}</p>}
-    </div>
+    </Arrive>
   )
+}
+
+// A block that gets `is-arriving` if it mounted while the item was open.
+function Arrive({ className, settled, children }) {
+  const arrived = useArrived(settled)
+  return <div className={`${className}${arrived ? ' is-arriving' : ''}`}>{children}</div>
+}
+
+// Reveal timing: your mark lands first (it comes back with your submit),
+// the room's follow from 90ms, 45ms apart (closer together in a big room,
+// so they're all down within about a third of a second), and the bracket
+// starts drawing as the last mark settles. Column 0 is you.
+const REVEAL_AFTER_YOU = 90
+const REVEAL_STEP = 45
+const REVEAL_SPAN = 240
+const REVEAL_MS = 1500
+
+function revealDelay(i, count) {
+  const step = Math.min(REVEAL_STEP, REVEAL_SPAN / Math.max(1, count - 2))
+  const last = REVEAL_AFTER_YOU + Math.max(0, count - 2) * step
+  if (i >= count) return Math.round(last + 200)
+  return Math.round(REVEAL_AFTER_YOU + Math.max(0, i - 1) * step)
+}
+
+// useReveal is true for a moment after the open item stops being sealed.
+function useReveal(itemId, sealed) {
+  const [seen, setSeen] = useState({ itemId, sealed, revealing: false })
+  if (seen.itemId !== itemId || seen.sealed !== sealed) {
+    setSeen({ itemId, sealed, revealing: seen.itemId === itemId && seen.sealed && !sealed })
+  }
+  useEffect(() => {
+    if (!seen.revealing) return undefined
+    const timer = setTimeout(() => setSeen((s) => ({ ...s, revealing: false })), REVEAL_MS)
+    return () => clearTimeout(timer)
+  }, [seen.revealing])
+  return seen.revealing
+}
+
+// useSlide animates an element from where it was to where it is now
+// (a FLIP) when `key` changes within the same `scope`, so content that
+// appears or disappears above it doesn't make it jump. It records the
+// element's place after every render, so the starting point is never stale.
+function useSlide(ref, scope, key) {
+  const last = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el?.parentElement) return
+    const top = el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
+    const prev = last.current
+    last.current = { scope, key, top }
+    if (!prev || prev.scope !== scope || prev.key === key || prefersReducedMotion()) return
+    const delta = prev.top - top
+    if (Math.abs(delta) < 1) return
+    el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    })
+  })
 }
 
 function formatWhen(iso) {
@@ -167,20 +242,36 @@ function formatWhen(iso) {
 
 // useWidth tracks an element's width, so the staves draw at 1:1 and their
 // labels keep their size however wide the panel is.
+// While the width is changing (the rail folding, the window resizing),
+// `resizing` is true so marks follow the staff at once instead of easing
+// behind it.
 function useWidth(initial) {
   const ref = useRef(null)
   const [width, setWidth] = useState(initial)
+  const [resizing, setResizing] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return undefined
+    let current = null
+    let timer
     const measure = () => {
       const w = Math.round(el.getBoundingClientRect().width)
-      if (w > 0) setWidth(w)
+      if (w <= 0 || w === current) return
+      if (current !== null) {
+        setResizing(true)
+        clearTimeout(timer)
+        timer = setTimeout(() => setResizing(false), 200)
+      }
+      current = w
+      setWidth(w)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
   }, [])
-  return [ref, width]
+  return [ref, width, resizing]
 }

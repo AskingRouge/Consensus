@@ -208,3 +208,24 @@ export function digitInput(prev, digit, max, now, windowMs = 600) {
   const couldGrow = digit * 10 <= max
   return { value: digit, pending: couldGrow ? { digit, at: now } : null }
 }
+
+// orderPresence puts a presence snapshot in a fixed order (by email).
+// The server lists connections in no particular order, and a badge that
+// changes places is taken out of the page and put back, which replays its
+// arrival fade: sorted, only someone actually arriving fades in.
+export function orderPresence(entries) {
+  return [...(entries || [])].sort((a, b) =>
+    a.reviewer_email < b.reviewer_email ? -1 : a.reviewer_email > b.reviewer_email ? 1 : 0,
+  )
+}
+
+// uniqueViewers lists the other reviewers on an item, once each (someone
+// with the item open in two tabs is still one person here).
+export function uniqueViewers(presence, itemId, you) {
+  const seen = new Set()
+  return presence.filter((p) => {
+    if (p.item_id !== itemId || p.reviewer_email === you || seen.has(p.reviewer_email)) return false
+    seen.add(p.reviewer_email)
+    return true
+  })
+}

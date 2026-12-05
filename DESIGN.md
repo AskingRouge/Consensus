@@ -380,7 +380,24 @@ On the dashboard, each session row carries a strip of 9×14px cells, one per ite
 `surface`, 1px `rule` border, 8px corners, the popover shadow; panels open 6px below their trigger and slide in 4px. The keyboard-help dialog dims the page with `scrim` (ink at 28%).
 
 ### Motion
-State changes only, on `cubic-bezier(0.16, 1, 0.3, 1)`: 140ms for hovers and control state, 220ms for marks moving and progress. Named moments: **mark-land** (a mark scales up from 40% and fades in), **bracket-draw** (the bracket's stroke draws from end to end), **stamp** (Discussed lands from 112% with a 2° tilt, 260ms), **row flash** (1.2s violet wash on a live score), **pop-in** (popovers). Under reduced motion, transforms jump to their end, marks, brackets, stamps and popovers only fade in, and the skeleton pulse holds still.
+State changes only. Arrivals and moves decelerate on `ease` (`cubic-bezier(0.16, 1, 0.3, 1)`); exits accelerate away on `ease-exit` (`cubic-bezier(0.4, 0, 1, 1)`) in about half the time. Durations: `dur-exit` 100ms (popovers, the dialog, a closing bracket), `dur-fast` 140ms (hover, press release, control state, your unsaved ring), `dur` 220ms (a flag, comment or stamp arriving, progress), `dur-move` 260ms (a mark sliding to a new value, staves making room), `dur-land` 320ms (a mark landing), `dur-draw` 420ms (a bracket drawing). One spring, `spring-land`, a `linear()` curve damped to about 4% overshoot, and only for a mark landing on its staff: it settles on its line, it doesn't bounce.
+
+**The Arrival Rule.** Only what happens moves. A mark, bracket, flag, stamp or comment that appears while its item is open has arrived and animates; the same things drawn because you opened the item, switched a filter or reloaded are simply there. Moving between items is instant.
+
+Named moments:
+- **The reveal** (the signature). When a blind item unseals after you submit, your mark lands first; the room's marks follow from 90ms, 45ms apart in column order (compressed so a large room is down within about a third of a second); the bracket starts drawing as the last mark settles. The sealed note gives way to the flag and the staves slide to their new place.
+- **mark-land**: a mark scales up from 40% on `spring-land`. **mark-move**: a mark whose value changes slides along its column; it never re-lands.
+- **bracket-draw**: the stroke draws end to end. When the spread changes the bracket stretches with it (the CSS `d` property where supported; elsewhere it redraws in place); when the spread closes it fades out.
+- **stamp**: Discussed lands from 112% with a 2° tilt, 260ms, when it happens in front of you. Reopening brings the flag back with the arrival ease, and the bracket's stroke returns from `pencil-faded` to `pencil`.
+- **Staves make room**: when the flag, stamp or sealed note above them changes height, the staves slide from their old place (a FLIP) instead of jumping.
+- **Row flash**: a 1.2s violet wash on an item another reviewer just scored, commented on or marked, at most once every two seconds per row so a burst reads as one event.
+- **Presence**: a reviewer's badge fades in where they arrive, on the item's row and in the page bar, and goes at once when they leave. The "is here" line over the open item is drawn without motion, since it changes as you move between items.
+- **Popovers** scale from 98% and drop 4px in, and fade out in 100ms, inert on the way out. **The shortcuts dialog** fades and settles in with its scrim and leaves faster.
+- **Press**: buttons, score keys, segmented controls, filter tabs and rail controls give to 97% at once and ease back on release. Rows and links change ground instead.
+- **The rail** animates its width; its labels fade in behind the widening edge and the chevron turns. Marks follow their staff at once while the panel changes width.
+- **Loaded content** (the session's work area, the dashboard's ledger and side column) replaces its skeleton with a short fade; errors and confirmations fade in.
+
+Under reduced motion nothing moves, scales or draws: arrivals fade in, values and brackets jump to their new place, presses darken without shrinking, the staves don't slide, and the skeleton pulse holds still.
 
 ## Do's and Don'ts
 

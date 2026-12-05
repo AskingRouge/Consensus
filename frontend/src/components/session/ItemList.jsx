@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useRef } from 'react'
-import { FILTERS, formatNumber, matchesFilter, readDimension, shortDim } from '../../lib/room'
+import { FILTERS, formatNumber, matchesFilter, readDimension, shortDim, uniqueViewers } from '../../lib/room'
 import { Avatar } from '../PresenceIndicator'
 
 /**
@@ -72,7 +72,7 @@ const ItemList = forwardRef(function ItemList(
           {shown.map((item) => {
             const state = states[item.id]
             const scores = scoresByItem[item.id] || []
-            const viewers = presence.filter((p) => p.item_id === item.id && p.reviewer_email !== you)
+            const viewers = uniqueViewers(presence, item.id, you)
             const settled = state.mine && !state.needsDiscussion
             const selected = item.id === selectedId
             return (
@@ -97,8 +97,12 @@ const ItemList = forwardRef(function ItemList(
                   <span className="row__side">
                     {viewers.length > 0 && (
                       <span className="row__here">
-                        {viewers.slice(0, 3).map((v, i) => (
-                          <Avatar key={i} email={v.reviewer_email} title={`${v.reviewer_email} is here`} />
+                        {viewers.slice(0, 3).map((v) => (
+                          <Avatar
+                            key={v.reviewer_email}
+                            email={v.reviewer_email}
+                            title={`${v.reviewer_email} is here`}
+                          />
                         ))}
                       </span>
                     )}

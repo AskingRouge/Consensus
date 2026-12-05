@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { API_BASE } from '../api'
+import { orderPresence } from '../lib/room'
 
 const WS_BASE = API_BASE.replace(/^http/, 'ws')
 
@@ -91,7 +92,7 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, 
         }
         switch (msg.type) {
           case 'presence':
-            setPresence(msg.payload || [])
+            setPresence(orderPresence(msg.payload))
             break
           case 'score_update':
             onScoreUpdateRef.current?.(msg.payload)

@@ -102,9 +102,9 @@ export default function Sidebar({ you, onLogout }) {
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg className="rail__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
-                d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'}
+                d="M15 6l-6 6 6 6"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"

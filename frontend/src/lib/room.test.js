@@ -12,6 +12,8 @@ import {
   readDimension,
   shortDim,
   staffGeometry,
+  orderPresence,
+  uniqueViewers,
 } from './room.js'
 
 const scale = { name: 'Course-Scope Adherence', type: 'scale', scale_max: 5 }
@@ -132,4 +134,31 @@ test('digitInput', () => {
   assert.equal(digitInput(first.pending, 0, 10, 300).value, 10)
   assert.equal(digitInput(first.pending, 0, 10, 900).value, null, 'too late: a lone 0 is not a score')
   assert.equal(digitInput(null, 7, 10, 0).pending, null, '70 is out of range, so 7 stands at once')
+})
+
+test('uniqueViewers lists other reviewers on the item once each', () => {
+  const presence = [
+    { reviewer_email: 'a@x', item_id: 'i1' },
+    { reviewer_email: 'b@x', item_id: 'i1' },
+    { reviewer_email: 'a@x', item_id: 'i1' }, // a second tab
+    { reviewer_email: 'me@x', item_id: 'i1' },
+    { reviewer_email: 'c@x', item_id: 'i2' },
+  ]
+  assert.deepEqual(
+    uniqueViewers(presence, 'i1', 'me@x').map((p) => p.reviewer_email),
+    ['a@x', 'b@x'],
+  )
+})
+
+test("orderPresence sorts by email, keeping each person's tabs together", () => {
+  const entries = [
+    { reviewer_email: 'm@x', item_id: 'i2' },
+    { reviewer_email: 'a@x', item_id: 'i1' },
+    { reviewer_email: 'm@x', item_id: 'i1' },
+  ]
+  assert.deepEqual(
+    orderPresence(entries).map((p) => `${p.reviewer_email} ${p.item_id}`),
+    ['a@x i1', 'm@x i2', 'm@x i1'],
+  )
+  assert.deepEqual(orderPresence(null), [])
 })

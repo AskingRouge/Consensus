@@ -38,7 +38,12 @@ export function Avatar({ email, title }) {
  * tooltip so it's obvious which badge is yours.
  */
 export default function PresenceIndicator({ presence, itemId, you, emptyText = null }) {
-  const entries = itemId === undefined ? presence : presence.filter((p) => (p.item_id || '') === itemId)
+  const inScope = itemId === undefined ? presence : presence.filter((p) => (p.item_id || '') === itemId)
+  // One badge per person: a reviewer with two tabs open is still one person
+  // here, as on the item rows. Keyed by email, so only someone actually
+  // arriving mounts (and fades in) a new badge.
+  const seen = new Set()
+  const entries = inScope.filter((p) => !seen.has(p.reviewer_email) && seen.add(p.reviewer_email))
 
   if (entries.length === 0) {
     return emptyText ? <span className="presence-empty">{emptyText}</span> : null
@@ -46,13 +51,9 @@ export default function PresenceIndicator({ presence, itemId, you, emptyText = n
 
   return (
     <div className="presence-row">
-      {entries.map((p, i) => (
-        // Keyed by index, not email: the same reviewer can legitimately
-        // appear more than once (e.g. two open tabs), and this is a
-        // stateless decorative badge with nothing per-instance to
-        // preserve across reorders.
+      {entries.map((p) => (
         <Avatar
-          key={i}
+          key={p.reviewer_email}
           email={p.reviewer_email}
           title={p.reviewer_email === you ? `${p.reviewer_email} (you)` : p.reviewer_email}
         />

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T00:00:00Z",
+  "generatedAt": "2026-12-05T05:58:18Z",
   "title": "Design System: Consensus",
   "extensions": {
     "colorMeta": {
@@ -130,6 +130,102 @@
           "#a3a2bb",
           "#c8c7d6",
           "#eeeef4"
+        ]
+      },
+      "ink-press": {
+        "role": "neutral",
+        "displayName": "Ink Press",
+        "canonical": "oklch(0.0% 0.000 0.0)",
+        "purpose": "Primary button while pressed.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "oklch(21.1% 0.043 286.3 / 0.28)",
+        "purpose": "Behind a modal dialog: ink at 28%.",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#24242d",
+          "#404050",
+          "#5f5e76",
+          "#807f98",
+          "#a3a3b5",
+          "#c8c8d3",
+          "#eeeef3"
+        ]
+      },
+      "on-fill": {
+        "role": "neutral",
+        "displayName": "On Fill",
+        "canonical": "oklch(100.0% 0.000 0.0)",
+        "purpose": "Text on a filled violet or ink control (5.7:1 on violet).",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-fill-wash": {
+        "role": "neutral",
+        "displayName": "On Fill Wash",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.12)",
+        "purpose": "Keyboard cap ground on the primary button.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-fill-line": {
+        "role": "neutral",
+        "displayName": "On Fill Line",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.24)",
+        "purpose": "Keyboard cap border on the primary button.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-fill-line-strong": {
+        "role": "neutral",
+        "displayName": "On Fill Line Strong",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.45)",
+        "purpose": "Keyboard cap border on a chosen score key.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ]
       },
       "staff": {
@@ -356,6 +452,54 @@
           "#efedf8"
         ]
       },
+      "rail-hover": {
+        "role": "neutral",
+        "displayName": "Rail Hover",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.06)",
+        "purpose": "A hovered rail row: a 6% white wash.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rail-hover-strong": {
+        "role": "neutral",
+        "displayName": "Rail Hover Strong",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.08)",
+        "purpose": "The hovered log-out button on the rail.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rail-hover-line": {
+        "role": "neutral",
+        "displayName": "Rail Hover Line",
+        "canonical": "oklch(100.0% 0.000 0.0 / 0.28)",
+        "purpose": "The hovered collapse button's border on the rail.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
       "you": {
         "role": "primary",
         "displayName": "You Violet",
@@ -434,6 +578,22 @@
           "#a897e4",
           "#cbc2f0",
           "#efebff"
+        ]
+      },
+      "you-ring": {
+        "role": "primary",
+        "displayName": "You Ring",
+        "canonical": "oklch(54.1% 0.247 293.0 / 0.16)",
+        "purpose": "Focus halo on text fields: violet at 16%.",
+        "tonalRamp": [
+          "#0c0819",
+          "#28194b",
+          "#482889",
+          "#6c36cd",
+          "#8c5df5",
+          "#a990fb",
+          "#cbbffe",
+          "#efeaff"
         ]
       },
       "pencil": {
@@ -611,6 +771,86 @@
           "#d4c5c5",
           "#f3eded"
         ]
+      },
+      "avatar-1": {
+        "role": "neutral",
+        "displayName": "Avatar Blue",
+        "canonical": "oklch(49.3% 0.089 244.2)",
+        "purpose": "Reviewer avatar hue: identity only, no meaning (white initials 6.1:1).",
+        "tonalRamp": [
+          "#070c10",
+          "#172734",
+          "#27455d",
+          "#37668a",
+          "#5888ae",
+          "#88a9c6",
+          "#b8ccdd",
+          "#e7f0f7"
+        ]
+      },
+      "avatar-2": {
+        "role": "neutral",
+        "displayName": "Avatar Teal",
+        "canonical": "oklch(53.6% 0.085 214.3)",
+        "purpose": "Reviewer avatar hue: identity only, no meaning (white initials 5.0:1).",
+        "tonalRamp": [
+          "#050d0e",
+          "#12292e",
+          "#1a4953",
+          "#216c7b",
+          "#478e9e",
+          "#7faeb9",
+          "#b4cfd6",
+          "#e5f1f4"
+        ]
+      },
+      "avatar-3": {
+        "role": "neutral",
+        "displayName": "Avatar Slate",
+        "canonical": "oklch(49.1% 0.044 268.4)",
+        "purpose": "Reviewer avatar hue: identity only, no meaning (white initials 6.3:1).",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#22252d",
+          "#3c4251",
+          "#586177",
+          "#78829a",
+          "#9ea5b7",
+          "#c5c9d4",
+          "#eceef3"
+        ]
+      },
+      "avatar-4": {
+        "role": "neutral",
+        "displayName": "Avatar Plum",
+        "canonical": "oklch(50.8% 0.089 352.7)",
+        "purpose": "Reviewer avatar hue: identity only, no meaning (white initials 6.1:1).",
+        "tonalRamp": [
+          "#10090c",
+          "#321f27",
+          "#593544",
+          "#834e65",
+          "#a76f87",
+          "#c197a8",
+          "#dbc1cb",
+          "#f6ebef"
+        ]
+      },
+      "avatar-5": {
+        "role": "neutral",
+        "displayName": "Avatar Sky",
+        "canonical": "oklch(56.1% 0.101 236.6)",
+        "purpose": "Reviewer avatar hue: identity only, no meaning (white initials 4.6:1).",
+        "tonalRamp": [
+          "#060c11",
+          "#132835",
+          "#1c475f",
+          "#25688c",
+          "#4a8ab0",
+          "#7fabc7",
+          "#b4cdde",
+          "#e5f0f7"
+        ]
       }
     },
     "typographyMeta": {
@@ -686,46 +926,126 @@
       {
         "name": "ease",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "All state transitions."
+        "purpose": "Arrivals and moves: fast start, long settle."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Leaving: accelerates away."
+      },
+      {
+        "name": "spring-land",
+        "value": "linear(0, 0.055, 0.183, 0.341, 0.502, 0.648, 0.77, 0.866, 0.936, 0.984, 1.015, 1.031, 1.038, 1.038, 1.034, 1.028, 1.022, 1.016, 1.011, 1.007, 1.004, 1.001, 1)",
+        "purpose": "A mark landing on its staff only: damped to about 4% overshoot, settles without bouncing."
+      },
+      {
+        "name": "dur-exit",
+        "value": "100ms",
+        "purpose": "Popovers, the dialog and a closing bracket leaving."
       },
       {
         "name": "dur-fast",
         "value": "140ms",
-        "purpose": "Hover, control state, pop-in."
+        "purpose": "Hover, press release, control state, your unsaved ring."
       },
       {
         "name": "dur",
         "value": "220ms",
-        "purpose": "Marks moving and landing, progress, rail fold."
+        "purpose": "A flag, comment or stamp arriving; progress; the rail folding."
       },
       {
-        "name": "mark-land",
-        "value": "scale 0.4 to 1 with fade, 220ms (260ms on the login specimen)",
-        "purpose": "A score mark arriving on a staff."
+        "name": "dur-move",
+        "value": "260ms",
+        "purpose": "A mark sliding to a new value; staves making room."
       },
       {
-        "name": "bracket-draw",
-        "value": "stroke-dashoffset 1 to 0, 420ms after 80ms (480ms after 1000ms on login)",
+        "name": "dur-land",
+        "value": "320ms",
+        "purpose": "A mark landing on its staff."
+      },
+      {
+        "name": "dur-draw",
+        "value": "420ms",
         "purpose": "The disagreement bracket drawing itself."
       },
       {
+        "name": "arrival-rule",
+        "value": "animate on arrival while the item is open; draw statically on open, filter or reload; item changes are instant",
+        "purpose": "Only what happens moves."
+      },
+      {
+        "name": "reveal",
+        "value": "your mark at 0; the room from 90ms, 45ms apart in column order (within ~240ms); bracket as the last mark settles; staves slide as the sealed note gives way to the flag",
+        "purpose": "A blind item unsealing after you submit: the signature moment."
+      },
+      {
+        "name": "mark-land",
+        "value": "scale 0.4 to 1 with fade, 320ms on spring-land (260ms on the login specimen)",
+        "purpose": "A score mark arriving on a staff."
+      },
+      {
+        "name": "mark-move",
+        "value": "translate along its column, 260ms on ease; never re-lands",
+        "purpose": "A reviewer changing a score."
+      },
+      {
+        "name": "bracket-draw",
+        "value": "stroke-dashoffset 1 to 0, 420ms after 80ms (480ms after 1000ms on login); stretches via CSS d over 260ms; fades out over 100ms",
+        "purpose": "The disagreement bracket appearing, changing and closing."
+      },
+      {
         "name": "stamp-in",
-        "value": "scale 1.12 and -2deg rotate to rest, with fade, 260ms",
+        "value": "scale 1.12 and -2deg rotate to rest, with fade, 260ms, when Discussed happens in front of you",
         "purpose": "The Discussed stamp landing."
       },
       {
+        "name": "arrive",
+        "value": "translateY(-4px) and fade, 220ms",
+        "purpose": "A flag (or reopened flag) and an incoming comment."
+      },
+      {
+        "name": "staves-slide",
+        "value": "FLIP translateY from the old place, 260ms on ease",
+        "purpose": "Staves making room when the flag, stamp or sealed note above them changes."
+      },
+      {
         "name": "row-flash",
-        "value": "you-tint-2 wash at 0.9 opacity fading to 0 over 1.2s",
-        "purpose": "An item row when a live score lands."
+        "value": "you-tint-2 wash at 0.9 opacity fading to 0 over 1.2s, at most once per row every 2s",
+        "purpose": "An item row when another reviewer's score, comment or Discussed mark lands."
+      },
+      {
+        "name": "presence-arrive",
+        "value": "fade-in, dur (220ms) on ease; leaving is immediate",
+        "purpose": "A reviewer's badge arriving on an item row or in the page bar. The \"is here\" line over the open item is drawn without motion."
       },
       {
         "name": "pop-in",
-        "value": "translateY(-4px) and fade, 140ms",
-        "purpose": "Popover panels opening."
+        "value": "translateY(-4px) and scale 0.98 with fade, 140ms; out: fade and 2px rise, 100ms, inert",
+        "purpose": "Popover panels opening and closing."
+      },
+      {
+        "name": "dialog",
+        "value": "fade, 4px rise and scale 0.98 with its scrim, 220ms in; 100ms out",
+        "purpose": "The keyboard-shortcuts dialog."
+      },
+      {
+        "name": "press",
+        "value": "scale 0.97 in 40ms, eases back over 140ms",
+        "purpose": "Buttons, score keys, segmented controls, filter tabs and rail controls."
+      },
+      {
+        "name": "rail",
+        "value": "width over 220ms; open-only labels fade in after 60ms; chevron turns 180deg",
+        "purpose": "The rail folding and opening."
+      },
+      {
+        "name": "loaded-fade",
+        "value": "fade, 220ms",
+        "purpose": "Loaded content replacing its skeleton; errors and confirmations appearing; presence badges arriving."
       },
       {
         "name": "reduced-motion",
-        "value": "transforms disabled; marks, brackets, stamps and popovers fade only; skeleton pulse stops",
+        "value": "arrivals fade only; values, brackets and staves jump to their new place; presses darken without shrinking; skeleton pulse stops",
         "purpose": "prefers-reduced-motion: reduce."
       }
     ],
@@ -773,7 +1093,7 @@
       "refersTo": "button-primary",
       "description": "The one committing action on a surface: Submit, Create, Sign in.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Submit <kbd class=\"ds-kbd\">Enter</kbd></button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-btn-primary { background: #17152b; border-color: #17152b; color: #fff; font-weight: 600; } .ds-btn-primary:hover { background: #2c2848; border-color: #2c2848; } .ds-btn-primary:active { background: #000; } .ds-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid rgba(255,255,255,0.24); border-radius: 4px; background: rgba(255,255,255,0.12); font: 600 11px/1 'Public Sans Variable', sans-serif; color: #fff; }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1), transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-btn-primary { background: #17152b; border-color: #17152b; color: #fff; font-weight: 600; } .ds-btn-primary:hover { background: #2c2848; border-color: #2c2848; } .ds-btn-primary:active { background: #000; } .ds-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid rgba(255,255,255,0.24); border-radius: 4px; background: rgba(255,255,255,0.12); font: 600 11px/1 'Public Sans Variable', sans-serif; color: #fff; } .ds-btn:active { transform: scale(0.97); transition-duration: 40ms; } @media (prefers-reduced-motion: reduce) { .ds-btn:active { transform: none; } }"
     },
     {
       "name": "Secondary Button",
@@ -781,7 +1101,7 @@
       "refersTo": "button-secondary",
       "description": "Every other action: outlined, quiet.",
       "html": "<button class=\"ds-btn-secondary\">Export</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { border-color: #6e6b83; background: #f4f3f8; } .ds-btn-secondary:active { background: #f0eff5; } .ds-btn-secondary:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1), transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { border-color: #6e6b83; background: #f4f3f8; } .ds-btn-secondary:active { background: #f0eff5; } .ds-btn-secondary:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-btn-secondary:active { transform: scale(0.97); transition-duration: 40ms; } @media (prefers-reduced-motion: reduce) { .ds-btn-secondary:active { transform: none; } }"
     },
     {
       "name": "Text Field",
@@ -813,7 +1133,7 @@
       "refersTo": "staff",
       "description": "One rubric dimension: a line per value 12px apart, a mark per reviewer (yours violet), the draft ring, and the burnt-orange bracket when the spread reaches the threshold.",
       "html": "<figure class=\"ds-staff\"><figcaption><span>Retrieval quality</span><span class=\"ds-over\">Δ 3 ≥ 2</span></figcaption><svg viewBox=\"0 0 380 79\" class=\"ds-staff-svg\"><g class=\"ds-lines\"><line x1=\"58\" x2=\"370\" y1=\"10\" y2=\"10\"/><line x1=\"58\" x2=\"370\" y1=\"22\" y2=\"22\"/><line x1=\"58\" x2=\"370\" y1=\"34\" y2=\"34\"/><line x1=\"58\" x2=\"370\" y1=\"46\" y2=\"46\"/><line x1=\"58\" x2=\"370\" y1=\"58\" y2=\"58\"/></g><g class=\"ds-labels\"><text x=\"32\" y=\"14\" text-anchor=\"end\">5</text><text x=\"32\" y=\"26\" text-anchor=\"end\">4</text><text x=\"32\" y=\"38\" text-anchor=\"end\">3</text><text x=\"32\" y=\"50\" text-anchor=\"end\">2</text><text x=\"32\" y=\"62\" text-anchor=\"end\">1</text></g><path class=\"ds-bracket\" pathLength=\"1\" d=\"M52 10 H44 V46 H52\"/><circle class=\"ds-mark is-you\" cx=\"118\" cy=\"10\" r=\"7\"/><circle class=\"ds-mark\" cx=\"214\" cy=\"46\" r=\"7\"/><circle class=\"ds-draft\" cx=\"310\" cy=\"22\" r=\"6.25\"/><text class=\"ds-who is-you\" x=\"118\" y=\"74\" text-anchor=\"middle\">You</text><text class=\"ds-who\" x=\"214\" y=\"74\" text-anchor=\"middle\">MK</text><text class=\"ds-who\" x=\"310\" y=\"74\" text-anchor=\"middle\">JR</text></svg></figure>",
-      "css": ".ds-staff { margin: 0; padding: 8px 16px; background: #fff; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-staff figcaption { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #17152b; } .ds-over { font-size: 12px; font-weight: 600; color: #c2410c; } .ds-staff-svg { display: block; width: 100%; height: auto; overflow: visible; } .ds-lines line { stroke: #c9c7d6; stroke-width: 1; } .ds-labels text { font: 500 11px 'Public Sans Variable', sans-serif; fill: #6e6b83; } .ds-who { font: 500 11.5px 'Public Sans Variable', sans-serif; fill: #55526b; } .ds-who.is-you { fill: #6d28d9; font-weight: 600; } .ds-mark { fill: #17152b; transform-box: fill-box; transform-origin: center; animation: ds-land 220ms cubic-bezier(0.16,1,0.3,1); } .ds-mark.is-you { fill: #7c3aed; } .ds-draft { fill: #fff; stroke: #7c3aed; stroke-width: 2; } .ds-bracket { fill: none; stroke: #c2410c; stroke-width: 2.2; stroke-dasharray: 1; animation: ds-draw 420ms cubic-bezier(0.16,1,0.3,1) 80ms backwards; } @keyframes ds-land { from { opacity: 0; transform: scale(0.4); } } @keyframes ds-draw { from { stroke-dashoffset: 1; } } @media (prefers-reduced-motion: reduce) { .ds-mark, .ds-bracket { animation-name: ds-fade !important; } @keyframes ds-fade { from { opacity: 0; } } }"
+      "css": ".ds-staff { margin: 0; padding: 8px 16px; background: #fff; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-staff figcaption { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #17152b; } .ds-over { font-size: 12px; font-weight: 600; color: #c2410c; } .ds-staff-svg { display: block; width: 100%; height: auto; overflow: visible; } .ds-lines line { stroke: #c9c7d6; stroke-width: 1; } .ds-labels text { font: 500 11px 'Public Sans Variable', sans-serif; fill: #6e6b83; } .ds-who { font: 500 11.5px 'Public Sans Variable', sans-serif; fill: #55526b; } .ds-who.is-you { fill: #6d28d9; font-weight: 600; } .ds-mark { fill: #17152b; transform-box: fill-box; transform-origin: center; animation: ds-land 320ms linear(0, 0.055, 0.183, 0.341, 0.502, 0.648, 0.77, 0.866, 0.936, 0.984, 1.015, 1.031, 1.038, 1.038, 1.034, 1.028, 1.022, 1.016, 1.011, 1.007, 1.004, 1.001, 1) backwards; } .ds-mark.is-you { fill: #7c3aed; } .ds-draft { fill: #fff; stroke: #7c3aed; stroke-width: 2; } .ds-bracket { fill: none; stroke: #c2410c; stroke-width: 2.2; stroke-dasharray: 1; animation: ds-draw 420ms cubic-bezier(0.16,1,0.3,1) 80ms backwards; } @keyframes ds-land { from { opacity: 0; transform: scale(0.4); } } @keyframes ds-draw { from { stroke-dashoffset: 1; } } @media (prefers-reduced-motion: reduce) { .ds-mark, .ds-bracket { animation-name: ds-fade !important; } @keyframes ds-fade { from { opacity: 0; } } }"
     },
     {
       "name": "Score Dock",
@@ -821,7 +1141,7 @@
       "refersTo": "dock-key",
       "description": "Your score pinned under the staves: one row of keys per dimension, active row tinted, chosen key filled violet.",
       "html": "<div class=\"ds-dock\"><div class=\"ds-dock-row is-active\"><span class=\"ds-dock-label\">Retrieval</span><div class=\"ds-keys\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key is-on\">4</button><button class=\"ds-key\">5</button></div></div><div class=\"ds-dock-row\"><span class=\"ds-dock-label\">Safety</span><div class=\"ds-keys ds-keys-pf\"><button class=\"ds-key\">Pass</button><button class=\"ds-key\">Fail</button></div></div></div>",
-      "css": ".ds-dock { padding: 12px 24px 16px; border-top: 1px solid #e6e4ee; background: #fbfbfd; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-dock-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; } .ds-dock-row.is-active { background: #f4f0ff; } .ds-dock-label { font-size: 13px; font-weight: 500; color: #55526b; } .ds-dock-row.is-active .ds-dock-label { color: #17152b; font-weight: 600; } .ds-keys { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; } .ds-keys-pf { grid-template-columns: repeat(2, minmax(0,1fr)); } .ds-key { height: 32px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 600 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-key:hover { border-color: #7c3aed; } .ds-key:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-key.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; }"
+      "css": ".ds-dock { padding: 12px 24px 16px; border-top: 1px solid #e6e4ee; background: #fbfbfd; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-dock-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; } .ds-dock-row.is-active { background: #f4f0ff; } .ds-dock-label { font-size: 13px; font-weight: 500; color: #55526b; } .ds-dock-row.is-active .ds-dock-label { color: #17152b; font-weight: 600; } .ds-keys { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; } .ds-keys-pf { grid-template-columns: repeat(2, minmax(0,1fr)); } .ds-key { height: 32px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 600 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1), transform 140ms cubic-bezier(0.16,1,0.3,1); } .ds-key:hover { border-color: #7c3aed; } .ds-key:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-key.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-key:active { transform: scale(0.97); transition-duration: 40ms; } @media (prefers-reduced-motion: reduce) { .ds-key:active { transform: none; } }"
     },
     {
       "name": "Item Row with Rehearsal Number and Glyph",
@@ -856,7 +1176,7 @@
       "Four meaning colours, one meaning each: violet is you, burnt orange is disagreement, green is Live, red is an error.",
       "Staves, marks and brackets as the signature notation, repeated at three sizes (staff, mini-axis, item-list glyph).",
       "Square rehearsal-number boxes and 2px square tags; 6px controls; 8px panels.",
-      "Motion only when state changes; reduced motion fades instead of moving."
+      "Motion only for what happens: arrivals land, changes move, opening an item is instant; reduced motion fades instead of moving."
     ],
     "rules": [
       {
@@ -878,6 +1198,11 @@
         "name": "The One Shadow Rule",
         "body": "Only something floating above the page (a popover or dialog) casts a shadow. Everything else is separated by a line or a change of ground.",
         "section": "elevation"
+      },
+      {
+        "name": "The Arrival Rule",
+        "body": "Only what happens moves. A mark, bracket, flag, stamp or comment that appears while its item is open has arrived and animates; the same things drawn because you opened the item, switched a filter or reloaded are simply there. Moving between items is instant.",
+        "section": "motion"
       }
     ],
     "dos": [
@@ -889,6 +1214,7 @@
       "**Do** set every number in Public Sans with tabular figures, and keep serif to question, context, answer and the login line.",
       "**Do** separate with hairlines (`rule` between regions, `rule-soft` between rows) and grounds (`paper`, `surface`, `sunken`).",
       "**Do** draw keyboard focus as deliberately as selection: a 2px `you` ring (`rail-focus` on indigo).",
+      "**Do** take every colour from a token, including white on a filled control (`on-fill`) and the avatar hues; a literal hex belongs only in the token block.",
       "**Do** keep the logo and favicon exactly as shipped."
     ],
     "donts": [

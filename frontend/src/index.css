@@ -98,10 +98,43 @@
   --radius-lg: 8px;
   --shadow-pop: 0 10px 28px -12px rgba(23, 21, 43, 0.28), 0 2px 6px -2px rgba(23, 21, 43, 0.08);
 
-  /* Motion: state changes only */
+  /* Motion: state changes only. Arrivals and moves decelerate (--ease);
+     exits accelerate away and take half the time. Only a mark landing on
+     its staff gets a spring, damped to about 4% overshoot: it settles on
+     its line rather than bouncing. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 140ms;
-  --dur: 220ms;
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --spring-land: linear(
+    0,
+    0.055,
+    0.183,
+    0.341,
+    0.502,
+    0.648,
+    0.77,
+    0.866,
+    0.936,
+    0.984,
+    1.015,
+    1.031,
+    1.038,
+    1.038,
+    1.034,
+    1.028,
+    1.022,
+    1.016,
+    1.011,
+    1.007,
+    1.004,
+    1.001,
+    1
+  );
+  --dur-exit: 100ms; /* popovers, dialogs and brackets leaving */
+  --dur-fast: 140ms; /* hover, press release, control state */
+  --dur: 220ms; /* routine state: a flag, a comment, a stamp arriving */
+  --dur-move: 260ms; /* a mark sliding to a new value; staves making room */
+  --dur-land: 320ms; /* a mark landing on its staff */
+  --dur-draw: 420ms; /* the disagreement bracket drawing itself */
 
   /* Frame */
   --rail-w: 232px;
@@ -119,13 +152,19 @@
     transition-property: color, background-color, border-color, opacity !important;
     scroll-behavior: auto !important;
   }
-  .staff__mark,
+  .staff__mark.is-arriving,
   .specimen__mark,
-  .staff__bracket,
+  .staff__bracket.is-drawing,
   .specimen__bracket,
-  .stamp__mark,
+  .stamp.is-arriving .stamp__mark,
+  .flag.is-arriving,
+  .note.is-arriving,
   .popover__panel {
     animation-name: fade-in !important;
+  }
+  /* Pressed controls darken instead of shrinking. */
+  :active {
+    transform: none !important;
   }
   .specimen__bracket {
     animation-delay: 400ms !important;
@@ -207,6 +246,7 @@ a:hover {
 }
 
 .error-text {
+  animation: fade-in var(--dur) var(--ease);
   color: var(--error);
   background: var(--error-tint);
   border: 1px solid var(--error-line);
@@ -254,6 +294,7 @@ a:hover {
 }
 
 .btn--primary {
+  transform-origin: center;
   background: var(--ink);
   border-color: var(--ink);
   color: var(--on-fill);
@@ -393,6 +434,19 @@ input[type='checkbox'] {
 }
 .rail.is-collapsed {
   width: var(--rail-w-collapsed);
+}
+/* Text that only shows on the open rail fades in behind the widening
+   edge instead of being clipped by it. */
+.rail__section,
+.rail__user-email,
+.rail__link > span:not(.rail__icon) {
+  animation: fade-in var(--dur) var(--ease) 60ms backwards;
+}
+.rail__chevron {
+  transition: transform var(--dur) var(--ease);
+}
+.rail.is-collapsed .rail__chevron {
+  transform: rotate(180deg);
 }
 .rail :focus-visible {
   outline-color: var(--rail-focus);
@@ -1518,6 +1572,14 @@ input[type='checkbox'] {
   margin: 0;
 }
 .work-empty,
+/* Loaded content replaces its placeholder with a short fade, not a cut. */
+.work:not(.work--loading),
+.ledger,
+.splits,
+.desk__side,
+.work-error {
+  animation: fade-in var(--dur) var(--ease);
+}
 .work-error {
   max-width: 34rem;
   margin: var(--s-7) auto;
@@ -1601,15 +1663,25 @@ kbd {
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
+  transform-origin: top left;
   animation: pop-in var(--dur-fast) var(--ease);
 }
 .popover__panel--end {
   right: 0;
+  transform-origin: top right;
+}
+.popover__panel.is-closing {
+  opacity: 0;
+  transform: translateY(-2px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit);
 }
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(0.98);
   }
 }
 .menu {
@@ -1683,6 +1755,7 @@ kbd {
   gap: var(--s-2);
 }
 .members__ok {
+  animation: fade-in var(--dur) var(--ease);
   margin: var(--s-2) 0 0;
   font-size: var(--text-sm);
   color: var(--live);
@@ -1819,6 +1892,10 @@ kbd {
   background: var(--you-tint);
 }
 .row__num {
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
   display: inline-grid;
   place-items: center;
   width: 26px;
@@ -1887,6 +1964,11 @@ kbd {
   font-size: 0; /* a dot this small is colour only; its name is in the label */
   margin-left: -4px;
   box-shadow: 0 0 0 1.5px var(--paper);
+}
+/* Someone arriving on an item fades in; leaving is immediate. */
+.row__here .avatar,
+.presence-row .avatar {
+  animation: fade-in var(--dur) var(--ease);
 }
 .row__flash {
   position: absolute;
@@ -2055,6 +2137,16 @@ kbd {
   padding: var(--s-2) 0 var(--s-3);
   border-bottom: 1px solid var(--rule-soft);
 }
+/* A comment that comes in (or that you post) while the thread is open. */
+.note.is-arriving {
+  animation: arrive var(--dur) var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 .note__meta {
   display: flex;
   gap: var(--s-2);
@@ -2149,6 +2241,10 @@ kbd {
   border-radius: var(--radius);
   background: var(--pencil-tint);
 }
+/* A disagreement opening, or reopening, while you're on the item. */
+.flag.is-arriving {
+  animation: arrive var(--dur) var(--ease);
+}
 .flag__text {
   flex: 1 1 210px;
   min-width: 0;
@@ -2197,6 +2293,9 @@ kbd {
   color: var(--ink-2);
   font-size: var(--text-xs);
   transform-origin: left center;
+}
+/* Discussed lands like a stamp, but only when it happens in front of you. */
+.stamp.is-arriving .stamp__mark {
   animation: stamp-in 260ms var(--ease);
 }
 .stamp__mark strong {
@@ -2272,7 +2371,17 @@ kbd {
   stroke-width: 2.2;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: bracket-draw 420ms var(--ease) 80ms backwards;
+  /* `d` lets the bracket stretch with the spread where it's supported. */
+  transition:
+    d var(--dur-move) var(--ease),
+    stroke var(--dur) var(--ease),
+    opacity var(--dur-exit) var(--ease-exit);
+}
+.staff__bracket.is-drawing {
+  animation: bracket-draw var(--dur-draw) var(--ease) 80ms backwards;
+}
+.staff__bracket.is-leaving {
+  opacity: 0;
 }
 /* Once the room has talked it through, the bracket stays as a record
    but steps back. */
@@ -2289,13 +2398,26 @@ kbd {
   }
 }
 .staff__mark-pos {
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--dur-move) var(--ease);
+}
+/* Your unsaved ring tracks the keys you press, so it moves quicker. */
+.staff__draft-pos {
+  transition:
+    transform var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+/* While the panel is changing width, marks follow their staff at once. */
+.room__staves.is-resizing .staff__mark-pos {
+  transition: none;
 }
 .staff__mark {
   fill: var(--ink);
   transform-box: fill-box;
   transform-origin: center;
-  animation: mark-land var(--dur) var(--ease);
+  transition: fill var(--dur-fast) var(--ease);
+}
+.staff__mark.is-arriving {
+  animation: mark-land var(--dur-land) var(--spring-land) backwards;
 }
 .staff__mark.is-you {
   fill: var(--you);
@@ -2584,8 +2706,42 @@ kbd {
   box-shadow: var(--shadow-pop);
   color: var(--ink);
 }
+/* The shortcuts dialog fades and settles in, and leaves faster. */
+.keys-help {
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+.keys-help:not([open]) {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition-duration: var(--dur-exit);
+  transition-timing-function: var(--ease-exit);
+}
+@starting-style {
+  .keys-help[open] {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
 .keys-help::backdrop {
   background: var(--scrim);
+  transition:
+    background-color var(--dur) var(--ease),
+    overlay var(--dur-exit) allow-discrete,
+    display var(--dur-exit) allow-discrete;
+}
+.keys-help:not([open])::backdrop {
+  background-color: transparent;
+  transition-duration: var(--dur-exit);
+  transition-timing-function: var(--ease-exit);
+}
+@starting-style {
+  .keys-help[open]::backdrop {
+    background-color: transparent;
+  }
 }
 .keys-help h2 {
   font-size: var(--text-md);
@@ -2727,4 +2883,24 @@ kbd {
 .skeleton-row {
   height: 56px;
   margin-bottom: var(--s-2);
+}
+
+/* --- Press feedback (last, so it extends each control's own transitions) --- */
+
+/* Press: controls give a little under the pointer, at once; on release
+   they ease back. Rows and links don't shrink; their ground changes. */
+.btn,
+.icon-btn,
+.dock__key,
+.seg button,
+.items__filter,
+.rail__collapse,
+.rail__logout {
+  transition-property: background, border-color, color, transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+:is(.btn, .icon-btn, .dock__key, .seg button, .items__filter, .rail__collapse, .rail__logout):active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 40ms;
 }

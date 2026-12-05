@@ -35,8 +35,8 @@ const Reading = forwardRef(function Reading(
         <span className="reading__aside">
           {viewers.length > 0 && (
             <span className="reading__here">
-              {viewers.map((v, i) => (
-                <Avatar key={i} email={v.reviewer_email} title={v.reviewer_email} />
+              {viewers.map((v) => (
+                <Avatar key={v.reviewer_email} email={v.reviewer_email} title={v.reviewer_email} />
               ))}
               <span>
                 {viewers.length === 1 ? `${viewers[0].reviewer_email.split('@')[0]} is here` : `${viewers.length} here`}

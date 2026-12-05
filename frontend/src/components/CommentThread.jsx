@@ -1,4 +1,5 @@
 import { forwardRef, useState } from 'react'
+import { useArrived, useSettled } from '../hooks/useArrival'
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
@@ -14,6 +15,9 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
   const [text, setText] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState(null)
+  // The thread is keyed by item, so comments there when it opens are just
+  // shown; one that comes in (or that you post) while it's open eases in.
+  const settled = useSettled()
 
   async function post() {
     const trimmed = text.trim()
@@ -36,13 +40,7 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
       {comments.length > 0 && (
         <ol className="thread__list">
           {comments.map((c) => (
-            <li key={c.id} className={`note${c.author_email === you ? ' is-you' : ''}`}>
-              <div className="note__meta">
-                <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
-                <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
-              </div>
-              <p className="note__text">{c.text}</p>
-            </li>
+            <Note key={c.id} comment={c} you={you} settled={settled} />
           ))}
         </ol>
       )}
@@ -84,6 +82,19 @@ const CommentThread = forwardRef(function CommentThread({ comments, you, onPost 
 })
 
 export default CommentThread
+
+function Note({ comment: c, you, settled }) {
+  const arrived = useArrived(settled)
+  return (
+    <li className={`note${c.author_email === you ? ' is-you' : ''}${arrived ? ' is-arriving' : ''}`}>
+      <div className="note__meta">
+        <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
+        <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
+      </div>
+      <p className="note__text">{c.text}</p>
+    </li>
+  )
+}
 
 function formatTime(iso) {
   const date = new Date(iso)

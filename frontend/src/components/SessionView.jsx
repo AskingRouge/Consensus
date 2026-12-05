@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import * as api from '../api'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { useWebSocket } from '../hooks/useWebSocket'
-import { digitInput, itemState, matchesFilter, nextUnscored } from '../lib/room'
+import { digitInput, itemState, matchesFilter, nextUnscored, uniqueViewers } from '../lib/room'
 import PageBar, { Progress } from './PageBar'
 import { CHANGED_EVENT } from './Sidebar'
 import PresenceIndicator from './PresenceIndicator'
@@ -34,6 +34,8 @@ const SHORTCUTS = [
   ['?', 'Show these shortcuts'],
 ]
 
+const FLASH_GAP_MS = 2000
+
 export default function SessionView({ you }) {
   const { sessionId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -57,6 +59,7 @@ export default function SessionView({ you }) {
   const [uploadError, setUploadError] = useState(null)
   const [blindError, setBlindError] = useState(null)
   const [flashes, setFlashes] = useState({}) // item id -> counter, replays the row highlight
+  const lastFlash = useRef({}) // item id -> when its row last flashed
   const fileInputRef = useRef(null)
   const listRef = useRef(null)
   // Up to 1180px the room stacks under the item, and the discussion
@@ -125,7 +128,13 @@ export default function SessionView({ you }) {
     announceTimer.current = setTimeout(announceChange, 1500)
   }
 
+  // A row flashes when someone else's score, comment or Discussed mark
+  // lands on it, at most once every couple of seconds per row, so a burst
+  // of live updates reads as one event rather than a strobe.
   function flash(itemId) {
+    const now = Date.now()
+    if (now - (lastFlash.current[itemId] || 0) < FLASH_GAP_MS) return
+    lastFlash.current[itemId] = now
     setFlashes((f) => ({ ...f, [itemId]: (f[itemId] || 0) + 1 }))
   }
 
@@ -641,7 +650,7 @@ export default function SessionView({ you }) {
                 item={selectedItem}
                 position={items.indexOf(selectedItem) + 1}
                 total={items.length}
-                viewers={presence.filter((p) => p.item_id === selectedItem.id && p.reviewer_email !== you)}
+                viewers={uniqueViewers(presence, selectedItem.id, you)}
                 comments={commentsByItem[selectedItem.id] || []}
                 you={you}
                 onPrev={() => step(-1)}
