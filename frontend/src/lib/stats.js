@@ -1,82 +1,40 @@
 import * as api from '../api'
 
-// Shared by Dashboard (the full view) and Sidebar (the quick-glance
-// badges) so both read the exact same numbers computed the exact same
-// way — everything here comes from the same listItems/listScores
-// endpoints the rest of the app already uses, nothing is stored
-// separately just for these stats.
-export async function computeStats(sessionsList, you) {
-  const perSession = await Promise.all(
+// Shared by the dashboard and the rail so both read the same numbers
+// computed the same way. Everything comes from the listItems/listScores
+// endpoints the rest of the app already uses; nothing is stored just for
+// these figures.
+
+// loadSessionData fetches every session's items and scores.
+export async function loadSessionData(sessionsList) {
+  return Promise.all(
     sessionsList.map(async (session) => {
       const [items, scores] = await Promise.all([api.listItems(session.id), api.listScores(session.id)])
       return { session, items, scores }
     }),
   )
+}
 
-  let totalItems = 0
-  let totalFlagged = 0
+export async function computeStats(sessionsList, you) {
+  return summarize(await loadSessionData(sessionsList), you)
+}
+
+// summarize is the rail's view of the loaded data: per session, how far
+// you are through it and how many open disagreements it has (items you
+// can see that are flagged and not yet marked discussed).
+export function summarize(loaded, you) {
   let totalPending = 0
-  let totalScoredByAnyone = 0
-  const tasks = []
-  const dimensionCounts = {}
-
-  for (const { session, items, scores } of perSession) {
-    const scoresByItem = {}
-    for (const s of scores) {
-      ;(scoresByItem[s.item_id] ||= []).push(s)
+  const perSession = loaded.map(({ session, items, scores }) => {
+    const yours = new Set(scores.filter((s) => s.reviewer_email === you).map((s) => s.item_id))
+    const scored = items.filter((i) => yours.has(i.id)).length
+    totalPending += items.length - scored
+    return {
+      id: session.id,
+      name: session.name,
+      total: items.length,
+      yours: scored,
+      open: items.filter((i) => i.flagged && i.discussion?.status !== 'discussed').length,
     }
-
-    for (const item of items) {
-      totalItems++
-      const itemScores = scoresByItem[item.id] || []
-      if (itemScores.length > 0) totalScoredByAnyone++
-
-      if (item.flagged) {
-        totalFlagged++
-        for (const dim of item.disagreeing_dimensions || []) {
-          dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1
-        }
-        tasks.push({
-          kind: 'flagged',
-          sessionId: session.id,
-          sessionName: session.name,
-          itemId: item.id,
-          question: item.question,
-          at: item.order_index,
-        })
-      }
-
-      const scoredByYou = itemScores.some((s) => s.reviewer_email === you)
-      if (!scoredByYou) {
-        totalPending++
-        tasks.push({
-          kind: 'pending',
-          sessionId: session.id,
-          sessionName: session.name,
-          itemId: item.id,
-          question: item.question,
-          at: item.order_index,
-        })
-      }
-    }
-  }
-
-  // Flagged items first (more urgent), then pending; cap the list so it
-  // stays a quick scan, not another whole page to read.
-  tasks.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'flagged' ? -1 : 1))
-
-  const dimensionBars = Object.entries(dimensionCounts)
-    .map(([label, value]) => ({ label, value }))
-    .sort((a, b) => b.value - a.value)
-
-  return {
-    sessionCount: sessionsList.length,
-    totalItems,
-    totalFlagged,
-    totalPending,
-    scoredPercent: totalItems === 0 ? 0 : (totalScoredByAnyone / totalItems) * 100,
-    agreementPercent: totalItems === 0 ? 100 : ((totalItems - totalFlagged) / totalItems) * 100,
-    tasks: tasks.slice(0, 8),
-    dimensionBars,
-  }
+  })
+  return { sessionCount: loaded.length, totalPending, perSession }
 }

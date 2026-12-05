@@ -12,6 +12,14 @@ class ApiError extends Error {
   }
 }
 
+// The backend's errors are short lowercase phrases ("session not found");
+// shown to people they read as sentences.
+function sentence(text) {
+  if (!text) return text
+  const s = text.charAt(0).toUpperCase() + text.slice(1)
+  return /[.!?]$/.test(s) ? s : `${s}.`
+}
+
 async function request(path, options = {}) {
   // FormData sets its own multipart Content-Type (with boundary) — don't
   // override it. Computed after the ...options spread so it always wins
@@ -19,11 +27,16 @@ async function request(path, options = {}) {
   const isFormData = options.body instanceof FormData
   const headers = isFormData ? options.headers : { 'Content-Type': 'application/json', ...options.headers }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    ...options,
-    headers,
-  })
+  let res
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      credentials: 'include',
+      ...options,
+      headers,
+    })
+  } catch {
+    throw new ApiError('Couldn’t reach the server. Check your connection and try again.', 0)
+  }
 
   if (res.status === 204) return null
 
@@ -31,7 +44,10 @@ async function request(path, options = {}) {
   const data = isJson ? await res.json() : null
 
   if (!res.ok) {
-    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status)
+    throw new ApiError(
+      sentence(data?.error) || `Something went wrong on the server (${res.status}). Try again.`,
+      res.status,
+    )
   }
   return data
 }
@@ -47,8 +63,14 @@ export const me = () => get('/api/auth/me')
 
 // --- Sessions ---
 export const listSessions = () => get('/api/sessions')
+// options: { rubric, disagreement_threshold, blind }, each optional.
 export const createSession = (name, options = {}) => post('/api/sessions', { name, ...options })
 export const getSession = (sessionId) => get(`/api/sessions/${sessionId}`)
+
+// setBlind turns blind scoring on or off. Only the session's creator can,
+// and only before the first score; returns the updated session.
+export const setBlind = (sessionId, blind) =>
+  request(`/api/sessions/${sessionId}/blind`, { method: 'PUT', body: JSON.stringify({ blind }) })
 
 // inviteMember grants an allowlisted teammate access to this session —
 // sessions are private to their members until invited.
@@ -65,12 +87,16 @@ export function uploadItems(sessionId, file) {
 
 // --- Scores ---
 // listScores returns every score in the session (all items, all
-// reviewers) — the caller groups them by item itself.
+// reviewers) — the caller groups them by item itself. In a blind session,
+// others' scores on items you haven't scored come back as
+// { hidden: true } with no rubric_scores.
 export const listScores = (sessionId) => get(`/api/sessions/${sessionId}/scores`)
 
 // submitScore creates or overwrites the caller's score for one item.
 // rubricScores is {[dimensionName]: number}, covering every rubric
-// dimension. Returns { score, flagged, disagreeing_dimensions }.
+// dimension. Returns { score, flagged, disagreeing_dimensions, discussion }.
+// In a blind session the live score_update for an item you haven't scored
+// is { score, hidden: true } instead.
 export const submitScore = (sessionId, itemId, rubricScores) =>
   post(`/api/sessions/${sessionId}/items/${itemId}/scores`, { rubric_scores: rubricScores })
 
@@ -81,5 +107,14 @@ export const listComments = (sessionId) => get(`/api/sessions/${sessionId}/comme
 
 export const createComment = (sessionId, itemId, text) =>
   post(`/api/sessions/${sessionId}/items/${itemId}/comments`, { text })
+
+// --- Discussion ---
+// setDiscussion marks a flagged item discussed (true) or reopens it
+// (false). Scores and the flag are untouched. Returns the updated item.
+export const setDiscussion = (sessionId, itemId, discussed) =>
+  request(`/api/sessions/${sessionId}/items/${itemId}/discussion`, {
+    method: 'PUT',
+    body: JSON.stringify({ discussed }),
+  })
 
 export { ApiError }

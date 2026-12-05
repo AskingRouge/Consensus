@@ -15,16 +15,20 @@ import (
 
 	"consensus/internal/auth"
 	"consensus/internal/models"
+	"consensus/internal/scoring"
+	"consensus/internal/ws"
 )
 
 type createSessionRequest struct {
 	Name                  string                   `json:"name"`
 	Rubric                []models.RubricDimension `json:"rubric"`
 	DisagreementThreshold *float64                 `json:"disagreement_threshold"`
+	Blind                 *bool                    `json:"blind"`
 }
 
 // CreateSession creates a new review session. If no rubric is supplied,
-// the default three-dimension rubric is used. The creator's identity comes
+// the default three-dimension rubric is used. Sessions are blind (see
+// models.Session.Blind) unless the request says "blind": false. The creator's identity comes
 // from the authenticated request context — this route sits behind
 // auth.RequireAuth, so UserEmail(r) is always populated.
 func (h *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
@@ -44,24 +48,24 @@ func (h *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 	if len(rubric) == 0 {
 		rubric = models.DefaultRubric()
 	}
-	for _, dim := range rubric {
-		if dim.Name == "" {
-			writeError(w, http.StatusBadRequest, "every rubric dimension needs a name")
-			return
-		}
-		if dim.Type != models.RubricTypeScale && dim.Type != models.RubricTypePassFail {
-			writeError(w, http.StatusBadRequest, "rubric dimension type must be \"scale\" or \"pass_fail\"")
-			return
-		}
-		if dim.Type == models.RubricTypeScale && dim.ScaleMax <= 0 {
-			writeError(w, http.StatusBadRequest, "scale rubric dimensions need a positive scale_max")
-			return
-		}
+	rubric, err := scoring.ValidateRubric(rubric)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 
 	threshold := models.DefaultDisagreementThreshold
 	if req.DisagreementThreshold != nil {
 		threshold = *req.DisagreementThreshold
+	}
+	if err := scoring.ValidateThreshold(threshold); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	blind := true
+	if req.Blind != nil {
+		blind = *req.Blind
 	}
 
 	createdBy := auth.UserEmail(r)
@@ -77,6 +81,7 @@ func (h *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		Rubric:                rubric,
 		DisagreementThreshold: threshold,
 		Members:               []string{createdBy},
+		Blind:                 blind,
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -164,26 +169,70 @@ func (h *Handler) InviteMember(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"email": email})
 }
 
-// GetSession returns a single session by ID.
+// GetSession returns a single session by ID (already loaded by
+// RequireSessionMember).
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
-	if !ok {
+	writeJSON(w, http.StatusOK, currentSession(r))
+}
+
+type setBlindRequest struct {
+	Blind *bool `json:"blind"`
+}
+
+// SetBlind turns blind scoring on or off and returns the updated session.
+// Only the session's creator may change it, and only before anyone has
+// scored, because switching after that would either reveal scores people
+// gave expecting them hidden, or hide ones already seen.
+func (h *Handler) SetBlind(w http.ResponseWriter, r *http.Request) {
+	session := currentSession(r)
+	caller := auth.UserEmail(r)
+
+	var req setBlindRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Blind == nil {
+		writeError(w, http.StatusBadRequest, `body must be {"blind": true} or {"blind": false}`)
+		return
+	}
+	if caller != session.CreatedBy {
+		writeError(w, http.StatusForbidden, "only the session's creator can change blind scoring")
+		return
+	}
+	if session.Blind == *req.Blind {
+		writeJSON(w, http.StatusOK, session)
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
-	var session models.Session
-	err := h.DB.Sessions.FindOne(ctx, bson.M{"_id": id}).Decode(&session)
-	if err == mongo.ErrNoDocuments {
-		writeError(w, http.StatusNotFound, "session not found")
+	const locked = "blind scoring can't be changed once scoring has started"
+	// Sessions scored before scoring_started_at existed don't have it, so
+	// check for scores directly as well.
+	if n, err := h.DB.Scores.CountDocuments(ctx, bson.M{"session_id": session.ID}, options.Count().SetLimit(1)); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to check for scores")
 		return
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to load session")
+	} else if n > 0 {
+		writeError(w, http.StatusConflict, locked)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, session)
+	// Conditional on scoring not having started, so a score that lands
+	// between the check above and this write still locks the setting
+	// (SubmitScore sets scoring_started_at before saving the score).
+	var updated models.Session
+	err := h.DB.Sessions.FindOneAndUpdate(ctx,
+		bson.M{"_id": session.ID, "created_by": caller, "scoring_started_at": bson.M{"$exists": false}},
+		bson.M{"$set": bson.M{"blind": *req.Blind}},
+		options.FindOneAndUpdate().SetReturnDocument(options.After),
+	).Decode(&updated)
+	if err == mongo.ErrNoDocuments {
+		writeError(w, http.StatusConflict, locked)
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update session")
+		return
+	}
+
+	h.Hub.Broadcast(updated.ID.Hex(), ws.TypeSessionUpdate, updated)
+	writeJSON(w, http.StatusOK, updated)
 }

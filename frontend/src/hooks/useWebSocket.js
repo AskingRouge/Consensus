@@ -19,13 +19,13 @@ const MAX_RECONNECT_DELAY_MS = 15000
  * connection resyncs its state automatically on reconnect, per the
  * project's non-functional requirements.
  *
- * `onScoreUpdate`/`onComment` are called with each message's payload as
+ * `onScoreUpdate`/`onComment`/`onItemUpdate`/`onSessionUpdate` are called with each message's payload as
  * it arrives. They're callbacks rather than accumulated state because the
  * right way to merge a score update (upsert by reviewer) or a comment
  * (append, but only once) is something only the caller knows — the hook
  * itself has no business deciding that.
  */
-export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment } = {}) {
+export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment, onItemUpdate, onSessionUpdate } = {}) {
   const [presence, setPresence] = useState([])
   const [status, setStatus] = useState('connecting') // 'connecting' | 'open' | 'closed'
 
@@ -43,6 +43,14 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment }
   useEffect(() => {
     onCommentRef.current = onComment
   }, [onComment])
+  const onItemUpdateRef = useRef(onItemUpdate)
+  const onSessionUpdateRef = useRef(onSessionUpdate)
+  useEffect(() => {
+    onItemUpdateRef.current = onItemUpdate
+  }, [onItemUpdate])
+  useEffect(() => {
+    onSessionUpdateRef.current = onSessionUpdate
+  }, [onSessionUpdate])
 
   function sendViewItem(itemId) {
     const socket = socketRef.current
@@ -90,6 +98,12 @@ export function useWebSocket(sessionId, viewItemId, { onScoreUpdate, onComment }
             break
           case 'comment':
             onCommentRef.current?.(msg.payload)
+            break
+          case 'item_update':
+            onItemUpdateRef.current?.(msg.payload)
+            break
+          case 'session_update':
+            onSessionUpdateRef.current?.(msg.payload)
             break
           default:
             break

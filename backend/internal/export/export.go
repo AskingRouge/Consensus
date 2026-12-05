@@ -91,6 +91,7 @@ func WriteCSV(w io.Writer, data Data) error {
 		header = append(header, dim.Name)
 	}
 	header = append(header, "submitted_at")
+	header = append(header, csvDiscussionHeader...)
 	if err := cw.Write(header); err != nil {
 		return err
 	}
@@ -115,6 +116,29 @@ func WriteCSV(w io.Writer, data Data) error {
 	return cw.Error()
 }
 
+// csvDiscussionHeader columns are item-level, like flagged: every row for
+// an item repeats them. They come last so adding them didn't shift any
+// existing column. discussion_status is blank for an item never marked
+// discussed.
+var csvDiscussionHeader = []string{
+	"discussion_status", "discussed_by", "discussed_at",
+	"reopened_by", "reopened_at", "reopen_reason",
+}
+
+func discussionColumns(d *models.Discussion) []string {
+	if d == nil {
+		return make([]string, len(csvDiscussionHeader))
+	}
+	reopenedAt := ""
+	if d.ReopenedAt != nil {
+		reopenedAt = d.ReopenedAt.Format(time.RFC3339)
+	}
+	return []string{
+		string(d.Status), d.DiscussedBy, d.DiscussedAt.Format(time.RFC3339),
+		d.ReopenedBy, reopenedAt, string(d.ReopenReason),
+	}
+}
+
 func itemRow(item models.Item, rubric []models.RubricDimension, score *models.Score) []string {
 	row := []string{
 		strconv.Itoa(item.OrderIndex),
@@ -127,7 +151,8 @@ func itemRow(item models.Item, rubric []models.RubricDimension, score *models.Sc
 
 	if score == nil {
 		blanks := make([]string, len(rubric)+2) // reviewer_email + rubric columns + submitted_at
-		return append(row, blanks...)
+		row = append(row, blanks...)
+		return append(row, discussionColumns(item.Discussion)...)
 	}
 
 	row = append(row, score.ReviewerEmail)
@@ -140,6 +165,7 @@ func itemRow(item models.Item, rubric []models.RubricDimension, score *models.Sc
 		row = append(row, formatScoreValue(dim, v))
 	}
 	row = append(row, score.SubmittedAt.Format(time.RFC3339))
+	row = append(row, discussionColumns(item.Discussion)...)
 
 	return row
 }

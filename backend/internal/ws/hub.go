@@ -95,6 +95,30 @@ func (sh *sessionHub) broadcast(msgType string, payload interface{}) {
 	}
 }
 
+// broadcastEach sends msgType to every connected client with the payload
+// payloadFor returns for that client's email, skipping clients it returns
+// nil for. Each distinct email is encoded once.
+func (sh *sessionHub) broadcastEach(msgType string, payloadFor func(email string) interface{}) {
+	encoded := map[string][]byte{}
+	for _, c := range sh.snapshotClients() {
+		data, seen := encoded[c.email]
+		if !seen {
+			if payload := payloadFor(c.email); payload != nil {
+				var err error
+				data, err = encode(msgType, payload)
+				if err != nil {
+					log.Printf("ws: failed to encode %s message: %v", msgType, err)
+					return
+				}
+			}
+			encoded[c.email] = data
+		}
+		if data != nil {
+			c.trySend(data)
+		}
+	}
+}
+
 // broadcastPresence sends a full presence snapshot to everyone in the
 // session — see the package doc for why this is a snapshot, not a delta.
 func (sh *sessionHub) broadcastPresence() {
@@ -188,4 +212,18 @@ func (h *Hub) Broadcast(sessionID string, msgType string, payload interface{}) {
 		return
 	}
 	sh.broadcast(msgType, payload)
+}
+
+// BroadcastEach is Broadcast with a payload chosen per recipient: for each
+// connected client, payloadFor(email) is sent, or nothing if it returns
+// nil. Blind sessions use it so a reviewer is only sent the results of
+// items they have scored.
+func (h *Hub) BroadcastEach(sessionID string, msgType string, payloadFor func(email string) interface{}) {
+	h.mu.Lock()
+	sh, ok := h.sessions[sessionID]
+	h.mu.Unlock()
+	if !ok {
+		return
+	}
+	sh.broadcastEach(msgType, payloadFor)
 }

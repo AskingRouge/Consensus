@@ -51,12 +51,16 @@ consensus/
 │   │   ├── handlers/      # REST endpoints
 │   │   ├── auth/            # username/password auth + allowlist (Phase 2; OAuth later)
 │   │   ├── scoring/           # rubric validation + disagreement detection (pure, heavily tested)
+│   │   ├── discussion/        # Discussed state: mark, reopen, auto-reopen rules (pure, tested)
+│   │   ├── blind/             # what a member may see of a blind session (pure, tested)
 │   │   ├── ws/                  # WebSocket hub: connections, presence, broadcast
 │   │   └── export/                # JSON/CSV rendering (pure, tested)
 │   └── Dockerfile
 ├── frontend/           # React app (Vite)
 │   └── src/
-│       ├── components/  # AuthForm, Dashboard, Sidebar, SessionView, ItemCard, RubricScorer, CommentThread, PresenceIndicator, charts
+│       ├── components/  # AuthForm, Dashboard, SessionOptions, Sidebar, PageBar, SessionView, CommentThread, PresenceIndicator
+│       │   └── session/   # the session view's parts: item list, reading column, the room (staves + score dock), overview
+│       ├── lib/           # room.js and dashboard.js (view logic, tested), stats.js, sessionOptions.js
 │       ├── hooks/         # useWebSocket — reconnect-with-backoff, presence/score/comment state
 │       ├── api.js          # REST client (fetch + cookies)
 │       └── App.jsx          # routing + auth gate
@@ -188,7 +192,7 @@ A client tells the server which item it's looking at by sending:
 
 (`item_id: ""` means "not viewing a specific item" — e.g. back on the session's item list.) The frontend (step 6) drives this automatically, but you can also try it directly with any WebSocket client — e.g. [websocat](https://github.com/vi/websocat): `websocat "ws://localhost:8080/ws/sessions/<SESSION_ID>" -H "Cookie: consensus_session=<value from cookies.txt>"`.
 
-Score updates broadcast on this same connection as `score_update` messages (`{"score": {...}, "flagged": bool, "disagreeing_dimensions": [...]}`); new comments broadcast as `comment` messages carrying the comment itself.
+Score updates broadcast on this same connection as `score_update` messages (`{"score": {...}, "flagged": bool, "disagreeing_dimensions": [...], "discussion": {...}}`, with `discussion` omitted for an item never marked discussed); new comments broadcast as `comment` messages carrying the comment itself; marking an item discussed or reopening it broadcasts an `item_update` message carrying the full item; turning blind scoring on or off broadcasts a `session_update` message carrying the session. In a blind session, a member who hasn't scored the item gets `score_update` as `{"score": {...without rubric_scores...}, "hidden": true}` and doesn't get that item's `comment` or `item_update` messages at all.
 
 ### 6. Run the frontend
 
@@ -208,9 +212,13 @@ Click a rubric score and submit — it's saved immediately and pushed live to ev
 
 If you want to see two reviewers disagree, open the same session URL in two browsers (or a normal + private window) signed in as two different allowlisted accounts, and score the same item differently.
 
+Once the team has talked a flagged item through, any member can mark it **discussed** (`PUT /api/sessions/{id}/items/{itemID}/discussion` with `{"discussed": true}`; `false` reopens it). The mark records who and when, and it never touches the scores, the flag, or the disagreeing dimensions, so the real spread stays visible and exported. If a later score makes a dimension disagree that wasn't disagreeing just before it, the item reopens automatically, recording the reviewer whose score caused it. An item with no current disagreement can't be marked (409). In the session view it sits at the top of the room panel, with Mark discussed and Reopen.
+
+Under **Rubric, threshold and blind scoring** below the new-session box you can set the session's rubric (any number of 1–N scale and pass/fail dimensions), its disagreement threshold, and **blind scoring**, which is on for a new session unless you untick it. In a blind session each item stays sealed for you until you've scored it: the server leaves out the other reviewers' scores, the disagreement flag, the Discussed state and the comments on that item, both from the REST responses and from the live updates. You still see who has scored and when, but not what they gave. You can't comment on an item or change its Discussed state before scoring it, and export works once you've scored every item, since the export holds everyone's results. Only the session's creator can turn blind scoring on or off (`PUT /api/sessions/{id}/blind` with `{"blind": true}`), and only until the first score is in; after that the setting is locked.
+
 Every item also has a discussion thread — post a comment and it appears instantly for every other connected reviewer, oldest first, with your own comments visually distinguished from others'.
 
-**Export JSON** / **Export CSV** in the session header download the full session — every item, every reviewer's scores, and (JSON only) every comment — for the research team's own pipeline. JSON nests everything per item; CSV is one row per (item, reviewer) score with a column per rubric dimension, so it opens directly in a spreadsheet. An item nobody has scored yet still gets a row/entry in both, so the export always reflects the whole session, not just the scored parts. Comments aren't in the CSV — a discussion thread doesn't have a natural one-row-per-item shape — so use JSON if you need those.
+**Export JSON** / **Export CSV** in the session header download the full session — every item, every reviewer's scores, and (JSON only) every comment — for the research team's own pipeline. JSON nests everything per item; CSV is one row per (item, reviewer) score with a column per rubric dimension, so it opens directly in a spreadsheet. An item nobody has scored yet still gets a row/entry in both, so the export always reflects the whole session, not just the scored parts. Comments aren't in the CSV — a discussion thread doesn't have a natural one-row-per-item shape — so use JSON if you need those. Both formats include each item's discussed state: JSON nests it under the item, and CSV adds `discussion_status`, `discussed_by`, `discussed_at`, `reopened_by`, `reopened_at`, and `reopen_reason` as the last columns (blank for an item never marked discussed).
 
 ### 7. Run the tests
 
@@ -218,9 +226,14 @@ Every item also has a discussion thread — post a comment and it appears instan
 cd backend
 go test ./...
 
+# Also run the HTTP integration tests, which need the MongoDB from step 1.
+# Each test uses its own throwaway database and drops it afterwards.
+CONSENSUS_TEST_MONGODB_URI=mongodb://localhost:27017 go test ./...
+
 cd frontend
 npm run build   # also runs Vite's own type/bundle checks
 npm run lint
+npm test        # unit tests for the session view and dashboard logic (node --test)
 ```
 
 ## Endpoints
@@ -232,18 +245,22 @@ npm run lint
 | POST | `/api/auth/login` | no | Log in with email/password |
 | POST | `/api/auth/logout` | no | Clear the current session |
 | GET | `/api/auth/me` | yes | Current logged-in user's email |
-| POST | `/api/sessions` | yes | Create a session (default rubric if none supplied); you're its first member |
+| POST | `/api/sessions` | yes | Create a session (`rubric`, `disagreement_threshold` and `blind` optional; blind unless `"blind": false`, default rubric and threshold otherwise); you're its first member |
 | GET | `/api/sessions` | yes | List sessions you're a member of |
 | GET | `/api/sessions/{id}` | member | Get one session |
 | POST | `/api/sessions/{id}/invite` | member | Invite an allowlisted teammate into this session |
+| PUT | `/api/sessions/{id}/blind` | creator | Turn blind scoring on or off (`{"blind": true}`); only before the first score |
 | GET | `/api/sessions/{id}/items` | member | List items in a session |
 | POST | `/api/sessions/{id}/items/upload` | member | Upload a JSON or CSV batch of items |
 | POST | `/api/sessions/{id}/items/{itemID}/scores` | member | Submit/update your score for one item |
 | GET | `/api/sessions/{id}/scores` | member | List every score in the session |
 | POST | `/api/sessions/{id}/items/{itemID}/comments` | member | Post a comment on one item |
 | GET | `/api/sessions/{id}/comments` | member | List every comment in the session |
-| GET | `/api/sessions/{id}/export?format=json\|csv` | member | Download the full session (items, scores, comments — JSON only) |
-| GET (WS) | `/ws/sessions/{id}` | member | Live presence, score, and comment updates |
+| PUT | `/api/sessions/{id}/items/{itemID}/discussion` | member | Mark a flagged item discussed (`{"discussed": true}`) or reopen it (`false`) |
+| GET | `/api/sessions/{id}/export?format=json\|csv` | member | Download the full session (items, scores, comments — JSON only); in a blind session, once you've scored every item |
+| GET (WS) | `/ws/sessions/{id}` | member | Live presence, score, comment, discussed-state and session-setting updates |
+
+In a blind session, the item, score and comment lists, and the live updates, only include another reviewer's results on an item once you've scored it. "creator" means the member who created the session.
 
 "member" means logged in *and* on that specific session's Members list — a non-member gets a 404, same as a session that doesn't exist, so its existence isn't leaked to people who aren't on it.
 

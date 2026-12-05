@@ -15,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 
 	"consensus/internal/auth"
+	"consensus/internal/blind"
 	"consensus/internal/models"
 	"consensus/internal/ws"
 )
@@ -28,7 +29,8 @@ type createCommentRequest struct {
 }
 
 // CreateComment posts a new comment to an item's discussion thread and
-// broadcasts it to every client connected to the session.
+// broadcasts it to every client connected to the session (in a blind
+// session, to those who have scored the item).
 func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	sessionID, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
 	if !ok {
@@ -72,6 +74,21 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// In a blind session the thread is part of what's hidden until you've
+	// scored, so you can't join it before then either.
+	session := currentSession(r)
+	if session.Blind {
+		scored, err := h.hasScored(ctx, itemID, author)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to look up item")
+			return
+		}
+		if !scored {
+			writeError(w, http.StatusConflict, "this is a blind session: score this item before commenting on it")
+			return
+		}
+	}
+
 	comment := models.Comment{
 		ItemID:      itemID,
 		SessionID:   sessionID,
@@ -87,13 +104,14 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	}
 	comment.ID = res.InsertedID.(primitive.ObjectID)
 
-	h.Hub.Broadcast(sessionID.Hex(), ws.TypeComment, comment)
+	h.broadcastItemEvent(ctx, session, itemID, ws.TypeComment, comment)
 
 	writeJSON(w, http.StatusCreated, comment)
 }
 
 // ListComments returns every comment in the session, oldest first — the
-// frontend groups these by item.
+// frontend groups these by item. In a blind session, comments on items the
+// caller hasn't scored are left out.
 func (h *Handler) ListComments(w http.ResponseWriter, r *http.Request) {
 	sessionID, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
 	if !ok {
@@ -117,5 +135,12 @@ func (h *Handler) ListComments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, comments)
+	session := currentSession(r)
+	scored, err := h.scoredItems(ctx, session, auth.UserEmail(r))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to read comments")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, blind.Comments(session, scored, comments))
 }

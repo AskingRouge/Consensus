@@ -1,10 +1,10 @@
 // Small colored initials badge for one reviewer, plus a row of them. Color
 // is derived deterministically from the email so the same person always
 // gets the same color across the app (and across page reloads) without
-// storing anything. Chosen to stay visually distinct from the brand's
-// violet/indigo (used everywhere for buttons and active states) so an
-// avatar never reads as an interactive element.
-const COLORS = ['#E1725B', '#3FAE7A', '#C98C2E', '#2E9BB0', '#D6478B', '#3B82C4']
+// storing anything. Kept clear of every colour that means something here:
+// violet (you), burnt orange (disagreement), green (Live) and red (errors).
+// The colours themselves are the --avatar-1…5 tokens in index.css.
+const COLORS = [1, 2, 3, 4, 5].map((n) => `var(--avatar-${n})`)
 
 function colorFor(email) {
   let hash = 0
@@ -23,6 +23,8 @@ export function Avatar({ email, title }) {
       className="avatar"
       style={{ backgroundColor: colorFor(email) }}
       title={title || email}
+      role="img"
+      aria-label={title || email}
     >
       {initials(email)}
     </span>

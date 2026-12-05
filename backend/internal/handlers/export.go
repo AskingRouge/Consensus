@@ -12,13 +12,16 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
+	"consensus/internal/auth"
+	"consensus/internal/blind"
 	"consensus/internal/export"
 	"consensus/internal/models"
 )
 
 // ExportSession renders every item, score, and comment in a session as
 // either JSON (?format=json, the default) or CSV (?format=csv) so the
-// research team can pull results back into their evaluation pipeline.
+// research team can pull results back into their evaluation pipeline. In a
+// blind session, only a member who has scored every item can export.
 func (h *Handler) ExportSession(w http.ResponseWriter, r *http.Request) {
 	sessionID, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
 	if !ok {
@@ -37,15 +40,7 @@ func (h *Handler) ExportSession(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
-	var session models.Session
-	switch err := h.DB.Sessions.FindOne(ctx, bson.M{"_id": sessionID}).Decode(&session); {
-	case err == mongo.ErrNoDocuments:
-		writeError(w, http.StatusNotFound, "session not found")
-		return
-	case err != nil:
-		writeError(w, http.StatusInternalServerError, "failed to load session")
-		return
-	}
+	session := currentSession(r)
 
 	items, err := findAll[models.Item](ctx, h.DB.Items, bson.M{"session_id": sessionID}, options.Find().SetSort(bson.D{{Key: "order_index", Value: 1}}))
 	if err != nil {
@@ -63,6 +58,16 @@ func (h *Handler) ExportSession(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load comments")
 		return
+	}
+
+	// The export holds every reviewer's scores and comments, so in a blind
+	// session it waits until the caller has scored every item.
+	if session.Blind {
+		left := blind.Unscored(items, blind.ScoredBy(scores, auth.UserEmail(r)))
+		if left > 0 {
+			writeError(w, http.StatusConflict, fmt.Sprintf("this is a blind session: you can export once you've scored every item (%d left)", left))
+			return
+		}
 	}
 
 	data := export.Data{Session: session, Items: items, Scores: scores, Comments: comments}

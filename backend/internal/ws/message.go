@@ -38,12 +38,28 @@ const (
 
 	// TypeScoreUpdate carries a handlers.ScoreUpdate (the submitted score
 	// plus the item's recomputed disagreement flag) — broadcast whenever
-	// any reviewer submits or changes a score.
+	// any reviewer submits or changes a score. In a blind session, a
+	// member who hasn't scored that item gets it with "hidden": true and
+	// only who scored, not the values or the flag.
 	TypeScoreUpdate = "score_update"
 
 	// TypeComment carries a models.Comment — broadcast whenever a new
-	// comment is posted (wired up in Phase 6).
+	// comment is posted. In a blind session it goes only to members who
+	// have scored that item.
 	TypeComment = "comment"
+
+	// TypeItemUpdate carries a full models.Item snapshot, broadcast when
+	// an item's discussion state changes (marked discussed or reopened by
+	// a member). Automatic reopens ride on TypeScoreUpdate instead, since
+	// they happen as part of a score submission. In a blind session it goes
+	// only to members who have scored that item.
+	TypeItemUpdate = "item_update"
+
+	// TypeSessionUpdate carries a full models.Session snapshot, broadcast
+	// when a session setting changes (today: blind scoring turned on or
+	// off). What each member may see can change with it, so clients
+	// reload the session's data on receipt.
+	TypeSessionUpdate = "session_update"
 
 	// TypeError carries {"message": string} for a problem with an
 	// inbound message (e.g. malformed JSON) that doesn't warrant closing

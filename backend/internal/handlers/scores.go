@@ -13,6 +13,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 
 	"consensus/internal/auth"
+	"consensus/internal/blind"
+	"consensus/internal/discussion"
 	"consensus/internal/models"
 	"consensus/internal/scoring"
 	"consensus/internal/ws"
@@ -29,6 +31,19 @@ type ScoreUpdate struct {
 	Score                 models.Score `json:"score"`
 	Flagged               bool         `json:"flagged"`
 	DisagreeingDimensions []string     `json:"disagreeing_dimensions,omitempty"`
+	// Discussion is the item's discussion state after this score, which
+	// may have reopened it automatically. Omitted when the item has never
+	// been marked discussed.
+	Discussion *models.Discussion `json:"discussion,omitempty"`
+}
+
+// hiddenScoreUpdate is the live update sent instead of ScoreUpdate to a
+// member of a blind session who hasn't scored the item: who scored and
+// when, with no values, flag or discussion state. It has no "flagged"
+// field at all, so a client can't mistake it for "reviewers agree".
+type hiddenScoreUpdate struct {
+	Score  models.Score `json:"score"`
+	Hidden bool         `json:"hidden"`
 }
 
 type submitScoreRequest struct {
@@ -65,15 +80,7 @@ func (h *Handler) SubmitScore(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
-	var session models.Session
-	switch err := h.DB.Sessions.FindOne(ctx, bson.M{"_id": sessionID}).Decode(&session); {
-	case err == mongo.ErrNoDocuments:
-		writeError(w, http.StatusNotFound, "session not found")
-		return
-	case err != nil:
-		writeError(w, http.StatusInternalServerError, "failed to load session")
-		return
-	}
+	session := currentSession(r)
 
 	if err := h.DB.Items.FindOne(ctx, bson.M{"_id": itemID, "session_id": sessionID}).Err(); err == mongo.ErrNoDocuments {
 		writeError(w, http.StatusNotFound, "item not found in this session")
@@ -86,6 +93,21 @@ func (h *Handler) SubmitScore(w http.ResponseWriter, r *http.Request) {
 	validated, err := scoring.ValidateRubricScores(req.RubricScores, session.Rubric)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// Record that scoring has started before the score itself lands. That
+	// locks the blind setting (SetBlind only changes a session without
+	// scoring_started_at), so from here on the session re-read below is
+	// the setting every reviewer of this session is held to.
+	if err := h.DB.Sessions.FindOneAndUpdate(ctx,
+		bson.M{"_id": sessionID},
+		mongo.Pipeline{{{Key: "$set", Value: bson.M{
+			"scoring_started_at": bson.M{"$ifNull": bson.A{"$scoring_started_at", time.Now().UTC()}},
+		}}}},
+		options.FindOneAndUpdate().SetReturnDocument(options.After),
+	).Decode(&session); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load session")
 		return
 	}
 
@@ -104,42 +126,108 @@ func (h *Handler) SubmitScore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.recomputeItemFlag(ctx, itemID, session.Rubric, session.DisagreementThreshold)
+	result, prev, allScores, err := h.recomputeItemFlag(ctx, itemID, session.Rubric, session.DisagreementThreshold)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update disagreement flag")
 		return
 	}
 
-	payload := ScoreUpdate{Score: score, Flagged: result.Flagged, DisagreeingDimensions: result.DisagreeingDimensions}
-	h.Hub.Broadcast(sessionID.Hex(), ws.TypeScoreUpdate, payload)
+	disc, err := h.autoReopenIfNewDisagreement(ctx, itemID, prev, result, reviewer)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update discussion state")
+		return
+	}
+
+	payload := ScoreUpdate{Score: score, Flagged: result.Flagged, DisagreeingDimensions: result.DisagreeingDimensions, Discussion: disc}
+	h.broadcastScoreUpdate(session, allScores, payload)
 
 	writeJSON(w, http.StatusOK, payload)
 }
 
+// broadcastScoreUpdate sends payload to every connected member. In a blind
+// session, members who haven't scored the item get only who scored it and
+// when; the reviewer who submitted has scored it by now, so they always
+// get the full update.
+func (h *Handler) broadcastScoreUpdate(session models.Session, allScores []models.Score, payload ScoreUpdate) {
+	if !session.Blind {
+		h.Hub.Broadcast(session.ID.Hex(), ws.TypeScoreUpdate, payload)
+		return
+	}
+	scorers := map[string]bool{}
+	for _, s := range allScores {
+		scorers[s.ReviewerEmail] = true
+	}
+	hidden := hiddenScoreUpdate{
+		Score:  blind.Score(session, nil, "", payload.Score),
+		Hidden: true,
+	}
+	h.Hub.BroadcastEach(session.ID.Hex(), ws.TypeScoreUpdate, func(email string) interface{} {
+		if scorers[email] {
+			return payload
+		}
+		return hidden
+	})
+}
+
 // recomputeItemFlag re-reads every score on itemID, runs disagreement
-// detection, and persists the result onto the item document.
-func (h *Handler) recomputeItemFlag(ctx context.Context, itemID primitive.ObjectID, rubric []models.RubricDimension, threshold float64) (scoring.Result, error) {
+// detection, and persists the result onto the item document. It also
+// returns the item as it was just before that write, so the caller can see
+// which dimensions this score newly made disagree, and the scores it read.
+func (h *Handler) recomputeItemFlag(ctx context.Context, itemID primitive.ObjectID, rubric []models.RubricDimension, threshold float64) (scoring.Result, models.Item, []models.Score, error) {
 	cur, err := h.DB.Scores.Find(ctx, bson.M{"item_id": itemID})
 	if err != nil {
-		return scoring.Result{}, err
+		return scoring.Result{}, models.Item{}, nil, err
 	}
 	var allScores []models.Score
 	if err := cur.All(ctx, &allScores); err != nil {
-		return scoring.Result{}, err
+		return scoring.Result{}, models.Item{}, nil, err
 	}
 
 	result := scoring.Detect(allScores, rubric, threshold)
 
-	_, err = h.DB.Items.UpdateOne(ctx, bson.M{"_id": itemID}, bson.M{"$set": bson.M{
+	var prev models.Item
+	err = h.DB.Items.FindOneAndUpdate(ctx, bson.M{"_id": itemID}, bson.M{"$set": bson.M{
 		"flagged":                result.Flagged,
 		"disagreeing_dimensions": result.DisagreeingDimensions,
-	}})
-	return result, err
+	}}, options.FindOneAndUpdate().SetReturnDocument(options.Before)).Decode(&prev)
+	return result, prev, allScores, err
+}
+
+// autoReopenIfNewDisagreement reopens a discussed item when this score
+// introduced a dimension that wasn't disagreeing before it landed, and
+// returns the item's discussion state afterwards. The update is
+// conditional on the item still being discussed, so it can't clobber a
+// member's concurrent mark or reopen.
+func (h *Handler) autoReopenIfNewDisagreement(ctx context.Context, itemID primitive.ObjectID, prev models.Item, result scoring.Result, reviewer string) (*models.Discussion, error) {
+	if !discussion.ShouldAutoReopen(prev.Discussion, prev.DisagreeingDimensions, result.DisagreeingDimensions) {
+		return prev.Discussion, nil
+	}
+
+	reopened := discussion.Reopen(*prev.Discussion, reviewer, models.ReopenNewDisagreement, time.Now().UTC())
+	var after models.Item
+	err := h.DB.Items.FindOneAndUpdate(ctx,
+		bson.M{"_id": itemID, "discussion.status": models.DiscussionDiscussed},
+		bson.M{"$set": bson.M{"discussion": reopened}},
+		options.FindOneAndUpdate().SetReturnDocument(options.After),
+	).Decode(&after)
+	if err == mongo.ErrNoDocuments {
+		// A member changed it in the meantime; report what's there now.
+		var current models.Item
+		if err := h.DB.Items.FindOne(ctx, bson.M{"_id": itemID}).Decode(&current); err != nil {
+			return nil, err
+		}
+		return current.Discussion, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return after.Discussion, nil
 }
 
 // ListScores returns every score submitted anywhere in the session — the
-// frontend groups these by item itself. Also doubles as the data source
-// for export (Phase 7).
+// frontend groups these by item itself. In a blind session, other
+// reviewers' scores on items the caller hasn't scored come back with
+// "hidden": true and no rubric_scores.
 func (h *Handler) ListScores(w http.ResponseWriter, r *http.Request) {
 	sessionID, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
 	if !ok {
@@ -162,5 +250,8 @@ func (h *Handler) ListScores(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, scores)
+	session := currentSession(r)
+	viewer := auth.UserEmail(r)
+	scored := blind.ScoredBy(scores, viewer)
+	writeJSON(w, http.StatusOK, blind.Scores(session, scored, viewer, scores))
 }

@@ -1,21 +1,23 @@
-import { useState } from 'react'
+import { forwardRef, useState } from 'react'
+
+const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
 /**
  * One item's discussion thread: existing comments (oldest first) plus a
  * form to post a new one. Posting goes through the parent's onPost (which
  * calls the API and applies the result the same way a live WebSocket
  * comment would be applied), so this component only owns its own draft
- * text — not the comment list itself.
+ * text — not the comment list itself. The forwarded ref is the textarea,
+ * so the session view's C shortcut can focus it; ⌘/Ctrl+Enter posts.
  */
-export default function CommentThread({ comments, you, onPost }) {
+const CommentThread = forwardRef(function CommentThread({ comments, you, onPost }, ref) {
   const [text, setText] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState(null)
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  async function post() {
     const trimmed = text.trim()
-    if (!trimmed) return
+    if (!trimmed || posting) return
 
     setPosting(true)
     setError(null)
@@ -30,46 +32,63 @@ export default function CommentThread({ comments, you, onPost }) {
   }
 
   return (
-    <div className="comment-thread">
-      {comments.length === 0 ? (
-        <p className="muted small">No comments yet — start the discussion below.</p>
-      ) : (
-        <ul className="comment-list">
+    <div className="thread">
+      {comments.length > 0 && (
+        <ol className="thread__list">
           {comments.map((c) => (
-            <li key={c.id} className={`comment${c.author_email === you ? ' is-you' : ''}`}>
-              <div className="comment__meta">
-                <span className="comment__author">{c.author_email === you ? 'You' : c.author_email}</span>
-                <span className="comment__time">{formatTime(c.created_at)}</span>
+            <li key={c.id} className={`note${c.author_email === you ? ' is-you' : ''}`}>
+              <div className="note__meta">
+                <span className="note__author">{c.author_email === you ? 'You' : c.author_email.split('@')[0]}</span>
+                <time dateTime={c.created_at}>{formatTime(c.created_at)}</time>
               </div>
-              <p className="comment__text">{c.text}</p>
+              <p className="note__text">{c.text}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
 
-      <form className="comment-form" onSubmit={handleSubmit}>
+      <form
+        className="thread__form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          post()
+        }}
+      >
         <textarea
+          ref={ref}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Add a comment…"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault()
+              post()
+            }
+            if (e.key === 'Escape') e.currentTarget.blur()
+          }}
+          placeholder={comments.length ? 'Reply to the room' : 'Start the discussion'}
+          aria-label="Add a comment"
           rows={2}
           disabled={posting}
           maxLength={4000}
         />
-        {error && <p className="error-text">{error}</p>}
-        <button type="submit" className="btn btn--primary" disabled={posting || !text.trim()}>
-          {posting ? 'Posting…' : 'Post comment'}
-        </button>
+        {error && <p className="error-text small">{error}</p>}
+        <div className="thread__actions">
+          <span className="thread__hint">{MOD} Enter to post</span>
+          <button type="submit" className="btn" disabled={posting || !text.trim()}>
+            {posting ? 'Posting…' : 'Post'}
+          </button>
+        </div>
       </form>
     </div>
   )
-}
+})
+
+export default CommentThread
 
 function formatTime(iso) {
-  return new Date(iso).toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const date = new Date(iso)
+  const sameDay = date.toDateString() === new Date().toDateString()
+  return sameDay
+    ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : date.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }

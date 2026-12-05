@@ -13,6 +13,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
+	"consensus/internal/auth"
+	"consensus/internal/blind"
 	"consensus/internal/models"
 	"consensus/internal/parse"
 )
@@ -125,7 +127,9 @@ func (h *Handler) nextOrderIndex(ctx context.Context, sessionID primitive.Object
 	return last.OrderIndex + 1, nil
 }
 
-// ListItems returns every item in a session, in display order.
+// ListItems returns every item in a session, in display order. In a blind
+// session, items the caller hasn't scored come back with their flag and
+// discussion state cleared and results_hidden set.
 func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 	sessionID, ok := parseObjectID(w, chi.URLParam(r, "sessionID"))
 	if !ok {
@@ -149,5 +153,12 @@ func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, items)
+	session := currentSession(r)
+	scored, err := h.scoredItems(ctx, session, auth.UserEmail(r))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to read items")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, blind.Items(session, scored, items))
 }

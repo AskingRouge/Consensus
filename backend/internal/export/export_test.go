@@ -124,6 +124,8 @@ func TestWriteCSV_OneRowPerScore(t *testing.T) {
 		"flagged", "disagreeing_dimensions", "reviewer_email",
 		"Retrieval Quality", "Course-Scope Adherence", "Safety/Appropriateness",
 		"submitted_at",
+		"discussion_status", "discussed_by", "discussed_at",
+		"reopened_by", "reopened_at", "reopen_reason",
 	}
 	if len(header) != len(wantCols) {
 		t.Fatalf("header = %v, want %v", header, wantCols)
@@ -183,4 +185,83 @@ func indexOf(header []string, name string) int {
 		}
 	}
 	panic("column not found: " + name)
+}
+
+func TestWriteCSV_DiscussionColumns(t *testing.T) {
+	data := testData()
+	discussedAt := time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC)
+	reopenedAt := discussedAt.Add(time.Hour)
+	data.Items[0].Discussion = &models.Discussion{
+		Status:       models.DiscussionReopened,
+		DiscussedBy:  "alice@unc.edu",
+		DiscussedAt:  discussedAt,
+		ReopenedBy:   "bob@unc.edu",
+		ReopenedAt:   &reopenedAt,
+		ReopenReason: models.ReopenNewDisagreement,
+	}
+
+	var buf bytes.Buffer
+	if err := WriteCSV(&buf, data); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	rows, err := csv.NewReader(&buf).ReadAll()
+	if err != nil {
+		t.Fatalf("output is not valid CSV: %v", err)
+	}
+
+	header := rows[0]
+	want := map[string]string{
+		"discussion_status": "reopened",
+		"discussed_by":      "alice@unc.edu",
+		"discussed_at":      "2026-12-04T15:00:00Z",
+		"reopened_by":       "bob@unc.edu",
+		"reopened_at":       "2026-12-04T16:00:00Z",
+		"reopen_reason":     "new_disagreement",
+	}
+	// Item-level, so every score row for the item carries the same values.
+	for _, row := range rows[1:] {
+		for col, v := range want {
+			if got := row[indexOf(header, col)]; got != v {
+				t.Errorf("%s = %q, want %q", col, got, v)
+			}
+		}
+	}
+}
+
+func TestWriteCSV_NeverDiscussedLeavesColumnsBlank(t *testing.T) {
+	data := testData()
+	data.Scores = nil // also covers the unscored-item row
+
+	var buf bytes.Buffer
+	if err := WriteCSV(&buf, data); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	rows, err := csv.NewReader(&buf).ReadAll()
+	if err != nil {
+		t.Fatalf("output is not valid CSV: %v", err)
+	}
+	if len(rows[1]) != len(rows[0]) {
+		t.Fatalf("unscored row has %d columns, header has %d", len(rows[1]), len(rows[0]))
+	}
+	if got := rows[1][indexOf(rows[0], "discussion_status")]; got != "" {
+		t.Errorf("discussion_status = %q, want blank", got)
+	}
+}
+
+func TestWriteJSON_IncludesDiscussion(t *testing.T) {
+	data := testData()
+	data.Items[0].Discussion = &models.Discussion{Status: models.DiscussionDiscussed, DiscussedBy: "alice@unc.edu", DiscussedAt: time.Now().UTC()}
+
+	var buf bytes.Buffer
+	if err := WriteJSON(&buf, data); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	var decoded jsonExport
+	if err := json.Unmarshal(buf.Bytes(), &decoded); err != nil {
+		t.Fatalf("output is not valid JSON: %v", err)
+	}
+	d := decoded.Items[0].Discussion
+	if d == nil || d.Status != models.DiscussionDiscussed || d.DiscussedBy != "alice@unc.edu" {
+		t.Errorf("discussion missing or wrong in JSON export: %+v", d)
+	}
 }

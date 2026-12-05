@@ -19,8 +19,8 @@ export default function App() {
 
   if (you === undefined) {
     return (
-      <div className="page">
-        <p className="muted">Loading…</p>
+      <div className="app-loading" role="status">
+        Loading…
       </div>
     )
   }

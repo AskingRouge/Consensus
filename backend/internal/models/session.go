@@ -40,6 +40,19 @@ type Session struct {
 	Rubric                []RubricDimension  `bson:"rubric" json:"rubric"`
 	DisagreementThreshold float64            `bson:"disagreement_threshold" json:"disagreement_threshold"`
 	Members               []string           `bson:"members" json:"members"`
+
+	// Blind hides every other reviewer's scores on an item, along with the
+	// item's disagreement flag, discussion state and comments, from a
+	// member until they have scored that item themselves. The server
+	// enforces this on every read and live update (see internal/blind), so
+	// it can't be bypassed from the browser. Only the creator can change
+	// it, and only before scoring starts.
+	Blind bool `bson:"blind" json:"blind"`
+	// ScoringStartedAt is set when the first score in the session is
+	// submitted, and locks Blind from then on. Sessions scored before this
+	// field existed don't have it; the blind toggle checks for existing
+	// scores as well.
+	ScoringStartedAt *time.Time `bson:"scoring_started_at,omitempty" json:"scoring_started_at,omitempty"`
 }
 
 // DefaultRubric returns the rubric shipped by default, matching the UNC
@@ -52,6 +65,11 @@ func DefaultRubric() []RubricDimension {
 		{Name: "Safety/Appropriateness", Type: RubricTypePassFail},
 	}
 }
+
+// MaxScaleMax caps a scale dimension's top score. Generous for any rubric a
+// person would actually score by hand; it exists so a typo can't create a
+// 1-to-1,000,000 scale.
+const MaxScaleMax = 100
 
 // DefaultDisagreementThreshold is the score-delta (on a scale dimension)
 // above which an item is flagged as needing discussion.

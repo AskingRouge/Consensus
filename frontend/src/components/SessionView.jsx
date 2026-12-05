@@ -1,11 +1,18 @@
-import { useEffect, useState, useRef } from 'react'
-import { useParams, useSearchParams, Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import * as api from '../api'
+import useMediaQuery from '../hooks/useMediaQuery'
 import { useWebSocket } from '../hooks/useWebSocket'
-import CommentThread from './CommentThread'
-import ItemCard from './ItemCard'
-import PresenceIndicator, { Avatar } from './PresenceIndicator'
-import RubricScorer from './RubricScorer'
+import { digitInput, itemState, matchesFilter, nextUnscored } from '../lib/room'
+import PageBar, { Progress } from './PageBar'
+import { CHANGED_EVENT } from './Sidebar'
+import PresenceIndicator from './PresenceIndicator'
+import ItemList from './session/ItemList'
+import MembersPanel from './session/MembersPanel'
+import Overview from './session/Overview'
+import Popover from './session/Popover'
+import Reading, { Discussion } from './session/Reading'
+import Room from './session/Room'
 
 const STATUS_LABEL = {
   connecting: 'Connecting…',
@@ -13,22 +20,54 @@ const STATUS_LABEL = {
   closed: 'Reconnecting…',
 }
 
+const MOD = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl'
+
+const SHORTCUTS = [
+  ['J / K', 'Next / previous item'],
+  ['↑ / ↓', 'Move through the item list (Home / End for the first / last)'],
+  ['1–9', 'Score the highlighted dimension'],
+  ['P / F', 'Pass / fail'],
+  ['Enter', 'Submit and go to the next item you haven’t scored'],
+  ['Shift Enter', 'Submit and stay'],
+  ['C', 'Write in the discussion'],
+  [`${MOD} Enter`, 'Post a comment'],
+  ['?', 'Show these shortcuts'],
+]
+
 export default function SessionView({ you }) {
   const { sessionId } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [session, setSession] = useState(null)
   const [items, setItems] = useState(null)
   const [scoresByItem, setScoresByItem] = useState({}) // item id -> Score[]
   const [commentsByItem, setCommentsByItem] = useState({}) // item id -> Comment[]
   const [error, setError] = useState(null)
-  const [selectedItemId, setSelectedItemId] = useState(null)
-  const [flaggedOnly, setFlaggedOnly] = useState(false)
-  const fileInputRef = useRef(null)
+  const [announcement, setAnnouncement] = useState('')
+  const [selectedItemId, setSelectedItemId] = useState(() => searchParams.get('item'))
+  const [view, setView] = useState(() => (searchParams.get('view') === 'overview' ? 'overview' : 'scoring'))
+  const [filter, setFilter] = useState('all')
+  // Your unsaved marks on one item. Tagged with the item so moving to
+  // another item drops them without an effect: the draft for any other
+  // item is just your saved score.
+  const [draft, setDraft] = useState({ itemId: null, values: {} })
+  const [active, setActive] = useState({ itemId: null, index: 0 })
+  const [submitting, setSubmitting] = useState(false)
+  const [scoreError, setScoreError] = useState(null)
   const [uploading, setUploading] = useState(false)
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviting, setInviting] = useState(false)
-  const [inviteError, setInviteError] = useState(null)
-  const [inviteJustSucceeded, setInviteJustSucceeded] = useState(false)
+  const [uploadError, setUploadError] = useState(null)
+  const [blindError, setBlindError] = useState(null)
+  const [flashes, setFlashes] = useState({}) // item id -> counter, replays the row highlight
+  const fileInputRef = useRef(null)
+  const listRef = useRef(null)
+  // Up to 1180px the room stacks under the item, and the discussion
+  // follows the room rather than the answer, so the marks come first.
+  const stacked = useMediaQuery('(max-width: 1180px)')
+  const readingRef = useRef(null)
+  const commentRef = useRef(null)
+  const helpRef = useRef(null)
+  const pendingDigit = useRef(null)
+  const keyHandler = useRef(null)
+  const announceTimer = useRef(null)
 
   // A score update — whether it arrives live over the socket or comes
   // straight back from our own submit call — always means "replace this
@@ -36,18 +75,31 @@ export default function SessionView({ you }) {
   // one function for both keeps a reviewer's own view correct even if
   // their WebSocket happens to be disconnected right when they submit.
   function applyScoreUpdate(payload) {
-    const { score, flagged, disagreeing_dimensions } = payload
+    // discussion rides along because a new disagreement can reopen a
+    // discussed item as part of the same score submission. In a blind
+    // session, an update about an item you haven't scored comes with
+    // hidden: true and only says who scored, so the item is left as is.
+    const { score, flagged, disagreeing_dimensions, discussion, hidden } = payload
     setScoresByItem((prev) => {
       const existing = prev[score.item_id] || []
       const idx = existing.findIndex((s) => s.reviewer_email === score.reviewer_email)
       const next = idx === -1 ? [...existing, score] : existing.map((s, i) => (i === idx ? score : s))
       return { ...prev, [score.item_id]: next }
     })
+    if (hidden) return
     setItems((prev) =>
       prev
-        ? prev.map((i) => (i.id === score.item_id ? { ...i, flagged, disagreeing_dimensions } : i))
+        ? prev.map((i) =>
+            i.id === score.item_id ? { ...i, flagged, disagreeing_dimensions, discussion, results_hidden: false } : i,
+          )
         : prev,
     )
+  }
+
+  // An item_update is a full snapshot of one item (sent when a member marks
+  // it discussed or reopens it), so it simply replaces the stored copy.
+  function applyItemUpdate(item) {
+    setItems((prev) => (prev ? prev.map((i) => (i.id === item.id ? item : i)) : prev))
   }
 
   // A comment can arrive twice for the poster — once as the direct REST
@@ -61,20 +113,72 @@ export default function SessionView({ you }) {
     })
   }
 
-  const { presence, status } = useWebSocket(sessionId, selectedItemId, {
-    onScoreUpdate: applyScoreUpdate,
-    onComment: applyComment,
+  // The rail's queue and open-disagreement counts come from the same
+  // data; tell it to refresh after anything that changes them.
+  function announceChange() {
+    window.dispatchEvent(new Event(CHANGED_EVENT))
+  }
+  // Other reviewers' changes arrive in bursts; let the rail catch up once
+  // things settle rather than refetching on every message.
+  function announceSoon() {
+    clearTimeout(announceTimer.current)
+    announceTimer.current = setTimeout(announceChange, 1500)
+  }
+
+  function flash(itemId) {
+    setFlashes((f) => ({ ...f, [itemId]: (f[itemId] || 0) + 1 }))
+  }
+
+  const { presence, status } = useWebSocket(sessionId, view === 'scoring' ? selectedItemId : null, {
+    onScoreUpdate: (payload) => {
+      applyScoreUpdate(payload)
+      if (payload.score.reviewer_email !== you) {
+        flash(payload.score.item_id)
+        announceSoon()
+      }
+    },
+    onComment: (comment) => {
+      applyComment(comment)
+      if (comment.author_email !== you) flash(comment.item_id)
+    },
+    onItemUpdate: (item) => {
+      applyItemUpdate(item)
+      const d = item.discussion
+      const actor = d?.status === 'reopened' ? d.reopened_by : d?.discussed_by
+      if (actor !== you) {
+        flash(item.id)
+        announceSoon()
+      }
+    },
+    // A session setting changed (blind scoring on or off), which can
+    // change what you're allowed to see, so reload everything.
+    onSessionUpdate: () => load(),
   })
 
   useEffect(() => {
-    // A dashboard task link can carry ?item=<id> to jump straight into a
-    // specific item; this component remounts fresh per sessionId (see
-    // App.jsx's SessionViewPage), so reading it once here on mount is
-    // enough — no need to watch it for changes.
-    setSelectedItemId(searchParams.get('item'))
     load()
+    return () => clearTimeout(announceTimer.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
+
+  // Keep the address in step with what's open, so a reload or a shared
+  // link lands on the same item and tab.
+  useEffect(() => {
+    const next = new URLSearchParams()
+    if (selectedItemId) next.set('item', selectedItemId)
+    if (view === 'overview') next.set('view', 'overview')
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedItemId, view])
+
+  // Bring the open item's row into view and start its text at the top.
+  useEffect(() => {
+    if (!selectedItemId) return
+    listRef.current?.querySelector(`[data-item="${selectedItemId}"]`)?.scrollIntoView({ block: 'nearest' })
+    const main = readingRef.current
+    main?.scrollTo?.({ top: 0 })
+    main?.querySelector('.reading')?.scrollTo?.({ top: 0 })
+  }, [selectedItemId, view])
 
   async function load() {
     try {
@@ -84,259 +188,210 @@ export default function SessionView({ you }) {
         api.listScores(sessionId),
         api.listComments(sessionId),
       ])
+      const grouped = groupByItem(scoresData)
       setSession(sessionData)
       setItems(itemsData)
-
-      const groupedScores = {}
-      for (const s of scoresData) {
-        ;(groupedScores[s.item_id] ||= []).push(s)
-      }
-      setScoresByItem(groupedScores)
-
-      const groupedComments = {}
-      for (const c of commentsData) {
-        ;(groupedComments[c.item_id] ||= []).push(c)
-      }
-      setCommentsByItem(groupedComments)
+      setScoresByItem(grouped)
+      setCommentsByItem(groupByItem(commentsData))
+      // Open the item from the link if there is one, otherwise the first
+      // one you haven't scored.
+      setSelectedItemId((cur) => {
+        if (cur && itemsData.some((i) => i.id === cur)) return cur
+        const first = itemsData.find((i) => !(grouped[i.id] || []).some((s) => s.reviewer_email === you))
+        return (first || itemsData[0])?.id ?? null
+      })
     } catch (err) {
-      setError(err.message)
+      setError(err)
     }
+  }
+
+  // In a blind session, scoring an item unlocks everyone else's scores and
+  // the comments on it, which you weren't sent before, so fetch them now.
+  async function loadRevealed() {
+    const [scoresData, commentsData] = await Promise.all([api.listScores(sessionId), api.listComments(sessionId)])
+    setScoresByItem(groupByItem(scoresData))
+    setCommentsByItem(groupByItem(commentsData))
   }
 
   async function handleUpload(e) {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    setError(null)
+    setUploadError(null)
     try {
       await api.uploadItems(sessionId, file)
-      setItems(await api.listItems(sessionId))
+      const fresh = await api.listItems(sessionId)
+      setItems(fresh)
+      announceChange()
+      setSelectedItemId((cur) => cur ?? fresh[0]?.id ?? null)
     } catch (err) {
-      setError(err.message)
+      setUploadError(err.message)
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
-  async function handleSubmitScore(itemId, rubricScores) {
-    const result = await api.submitScore(sessionId, itemId, rubricScores)
-    applyScoreUpdate(result)
+  async function handleToggleBlind(blind) {
+    setBlindError(null)
+    try {
+      await api.setBlind(sessionId, blind)
+      await load()
+    } catch (err) {
+      setBlindError(err.message)
+    }
+  }
+
+  async function handleInvite(email) {
+    await api.inviteMember(sessionId, email)
+    setSession(await api.getSession(sessionId))
   }
 
   async function handlePostComment(itemId, text) {
-    const comment = await api.createComment(sessionId, itemId, text)
-    applyComment(comment)
+    applyComment(await api.createComment(sessionId, itemId, text))
   }
 
-  async function handleInvite(e) {
-    e.preventDefault()
-    if (!inviteEmail.trim()) return
-    setInviting(true)
-    setInviteError(null)
-    try {
-      await api.inviteMember(sessionId, inviteEmail.trim())
-      setInviteEmail('')
-      setSession(await api.getSession(sessionId))
-      setInviteJustSucceeded(true)
-      setTimeout(() => setInviteJustSucceeded(false), 1600)
-    } catch (err) {
-      setInviteError(err.message)
-    } finally {
-      setInviting(false)
-    }
+  async function handleSetDiscussion(itemId, discussed) {
+    applyItemUpdate(await api.setDiscussion(sessionId, itemId, discussed))
+    announceChange()
   }
 
   if (error) {
     return (
-      <div className="page">
-        <p className="error-text">{error}</p>
-        <Link to="/">← Back to sessions</Link>
-      </div>
+      <>
+        <PageBar title="Session" crumb={{ to: '/', label: 'Dashboard' }} />
+        <div className="work-error">
+          {error.status === 404 ? (
+            <>
+              <h2>This session isn&rsquo;t available</h2>
+              <p>
+                The link may be wrong, or you aren&rsquo;t a member of this session yet. Ask whoever created it to add
+                your email from its Members panel.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Couldn&rsquo;t open this session</h2>
+              <p>Check your connection and reload the page. If it keeps happening, the server may be down.</p>
+            </>
+          )}
+          <Link className="btn" to="/">
+            Back to the dashboard
+          </Link>
+        </div>
+      </>
     )
   }
 
   if (!session || !items) {
     return (
-      <div className="page page--session">
-        <div className="skeleton" style={{ height: 28, width: 240, marginBottom: 8 }} />
-        <div className="skeleton" style={{ height: 16, width: 160, marginBottom: 28 }} />
-        <div className="session-body">
-          <div>
-            <div className="skeleton skeleton-row" />
-            <div className="skeleton skeleton-row" />
+      <>
+        <header className="page-bar" aria-busy="true">
+          <div className="skeleton" style={{ height: 18, width: 260 }} />
+        </header>
+        <div className="work work--loading" aria-hidden="true">
+          <div className="work__list">
+            {[0, 1, 2, 3, 4].map((n) => (
+              <div key={n} className="skeleton skeleton-row" />
+            ))}
           </div>
-          <div className="skeleton" style={{ height: 260 }} />
+          <div className="work__main">
+            <div className="reading">
+              <div className="skeleton" style={{ height: 32, width: '70%', marginBottom: 24 }} />
+              <div className="skeleton" style={{ height: 120 }} />
+            </div>
+            <div className="room" />
+          </div>
         </div>
-      </div>
+      </>
     )
   }
 
+  const scoresFor = (id) => scoresByItem[id] || []
+  const isScored = (id) => scoresFor(id).some((s) => s.reviewer_email === you)
+  const states = Object.fromEntries(items.map((i) => [i.id, itemState(i, scoresFor(i.id), you)]))
   const selectedItem = items.find((i) => i.id === selectedItemId) || null
-  const viewingListEntries = presence.filter((p) => !p.item_id)
-  const flaggedCount = items.filter((i) => i.flagged).length
-  const visibleItems = flaggedOnly ? items.filter((i) => i.flagged) : items
+  const shown = items.filter((i) => matchesFilter(filter, states[i.id]))
+  const leftToScore = items.filter((i) => !isScored(i.id)).length
+  const anyScores = Object.values(scoresByItem).some((list) => list.length > 0)
+  // The server locks blind scoring once the first score is in.
+  const canToggleBlind = session.created_by === you && !session.scoring_started_at && !anyScores
+  const exportBlocked = session.blind && leftToScore > 0
 
-  return (
-    <div className="page page--session">
-      <div className="session-header">
-        <div>
-          <Link to="/" className="back-link">← All sessions</Link>
-          <h1>{session.name}</h1>
-          <p className="muted">
-            {items.length} item{items.length === 1 ? '' : 's'} · created by {session.created_by}
-          </p>
-        </div>
-        <div className="session-header__right">
-          <span className={`ws-status ws-status--${status}`}>{STATUS_LABEL[status]}</span>
-          <PresenceIndicator presence={presence} itemId={undefined} you={you} />
-          <div className="export-links">
-            <a className="btn btn--secondary" href={`${api.API_BASE}/api/sessions/${sessionId}/export?format=json`}>
-              Export JSON
-            </a>
-            <a className="btn btn--secondary" href={`${api.API_BASE}/api/sessions/${sessionId}/export?format=csv`}>
-              Export CSV
-            </a>
-          </div>
-        </div>
-      </div>
+  const mine = selectedItem ? scoresFor(selectedItem.id).find((s) => s.reviewer_email === you) : null
+  const draftValues =
+    selectedItem && draft.itemId === selectedItem.id ? draft.values : { ...(mine?.rubric_scores || {}) }
+  const activeIndex =
+    selectedItem && active.itemId === selectedItem.id
+      ? active.index
+      : Math.max(
+          0,
+          session.rubric.findIndex((d) => draftValues[d.name] === undefined),
+        )
+  const complete = session.rubric.every((d) => draftValues[d.name] !== undefined)
+  // Your saved score, untouched: Enter moves on instead of saving it again.
+  const unchanged = Boolean(mine) && session.rubric.every((d) => draftValues[d.name] === mine.rubric_scores?.[d.name])
+  const nextItem = selectedItem ? nextUnscored(items, selectedItem.id, isScored) : null
+  const needDiscussion = items.filter(
+    (i) => i.flagged && !i.results_hidden && i.discussion?.status !== 'discussed',
+  ).length
 
-      <div className="member-list">
-        {session.members.map((email) => (
-          <Avatar key={email} email={email} title={email === you ? `${email} (you)` : email} />
-        ))}
-        <form className="invite-form" onSubmit={handleInvite}>
-          <input
-            type="email"
-            placeholder="Invite teammate by email"
-            value={inviteEmail}
-            onChange={(e) => setInviteEmail(e.target.value)}
-            disabled={inviting}
-          />
-          <button
-            type="submit"
-            className={`btn btn--secondary${inviteJustSucceeded ? ' btn--flash-success' : ''}`}
-            disabled={inviting || !inviteEmail.trim()}
-          >
-            {inviteJustSucceeded ? '✓ Invited' : inviting ? 'Inviting…' : '+ Invite'}
-          </button>
-        </form>
-        {inviteError && <span className="error-text small">{inviteError}</span>}
-      </div>
-
-      <div className="session-body">
-        <div className="item-list-pane">
-          <div className="item-list-pane__toolbar">
-            <label className="btn btn--secondary">
-              {uploading ? 'Uploading…' : 'Upload items (JSON/CSV)'}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,.csv"
-                onChange={handleUpload}
-                disabled={uploading}
-                hidden
-              />
-            </label>
-            {flaggedCount > 0 && (
-              <label className="flagged-filter">
-                <input
-                  type="checkbox"
-                  checked={flaggedOnly}
-                  onChange={(e) => setFlaggedOnly(e.target.checked)}
-                />
-                Needs discussion only ({flaggedCount})
-              </label>
-            )}
-            {viewingListEntries.length > 0 && (
-              <span className="muted small">{viewingListEntries.length} browsing the list</span>
-            )}
-          </div>
-
-          {items.length === 0 ? (
-            <div className="empty-state">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M12 4v16m8-8H4"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <p>No items yet — upload a JSON or CSV batch above to get started.</p>
-            </div>
-          ) : visibleItems.length === 0 ? (
-            <p className="muted">No flagged items.</p>
-          ) : (
-            <div className="item-list">
-              {visibleItems.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  presence={presence}
-                  you={you}
-                  isSelected={item.id === selectedItemId}
-                  onSelect={(id) => setSelectedItemId(id === selectedItemId ? null : id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="item-detail-pane">
-          {selectedItem ? (
-            <ItemDetail
-              item={selectedItem}
-              session={session}
-              presence={presence}
-              you={you}
-              scores={scoresByItem[selectedItem.id] || []}
-              onSubmitScore={handleSubmitScore}
-              comments={commentsByItem[selectedItem.id] || []}
-              onPostComment={handlePostComment}
-            />
-          ) : (
-            <div className="empty-state item-detail-pane__placeholder">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              <p>Select an item to view it in full and score it.</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ItemDetail({ item, session, presence, you, scores, onSubmitScore, comments, onPostComment }) {
-  const myScore = scores.find((s) => s.reviewer_email === you)
-  const [draft, setDraft] = useState(myScore?.rubric_scores || {})
-  const [submitting, setSubmitting] = useState(false)
-  const [scoreError, setScoreError] = useState(null)
-  const [justSaved, setJustSaved] = useState(false)
-
-  // Reset the draft when switching to a different item — but NOT when
-  // `scores` changes for the current item (e.g. another reviewer's score
-  // arrives live), which would otherwise wipe out an in-progress edit.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    setDraft(myScore?.rubric_scores || {})
+  function select(id) {
+    if (id === selectedItemId) return
+    pendingDigit.current = null
     setScoreError(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id])
+    setSelectedItemId(id)
+  }
 
-  const viewers = presence.filter((p) => p.item_id === item.id && p.reviewer_email !== you)
-  const isComplete = session.rubric.every((dim) => draft[dim.name] !== undefined)
+  function step(delta) {
+    const list = shown.length ? shown : items
+    if (!list.length) return
+    const at = list.findIndex((i) => i.id === selectedItemId)
+    const next = at === -1 ? list[0] : list[Math.min(list.length - 1, Math.max(0, at + delta))]
+    select(next.id)
+  }
 
-  async function handleSubmit() {
+  function setValue(index, value, { stay = false } = {}) {
+    if (!selectedItem) return
+    const dim = session.rubric[index]
+    const values = { ...draftValues }
+    if (value === undefined) delete values[dim.name]
+    else values[dim.name] = value
+    setDraft({ itemId: selectedItem.id, values })
+    setScoreError(null)
+    const nextIndex = stay ? index : Math.min(session.rubric.length - 1, index + 1)
+    setActive({ itemId: selectedItem.id, index: nextIndex })
+  }
+
+  async function submit({ advance }) {
+    if (!selectedItem || !complete || submitting) return
+    if (unchanged) {
+      if (!advance) return
+      if (nextItem) {
+        select(nextItem.id)
+        setAnnouncement(`Item ${nextItem.order_index + 1} of ${items.length}: ${nextItem.question}`)
+      } else {
+        setView('overview')
+        setAnnouncement(`All ${items.length} scored. Showing the overview.`)
+      }
+      return
+    }
+    const itemId = selectedItem.id
     setSubmitting(true)
     setScoreError(null)
     try {
-      await onSubmitScore(item.id, draft)
-      setJustSaved(true)
-      setTimeout(() => setJustSaved(false), 1400)
+      const result = await api.submitScore(sessionId, itemId, draftValues)
+      applyScoreUpdate(result)
+      announceChange()
+      setDraft({ itemId: null, values: {} })
+      setActive({ itemId: null, index: 0 })
+      if (session.blind) loadRevealed().catch((err) => setScoreError(err.message))
+      const next = advance ? nextUnscored(items, itemId, isScored) : null
+      if (next) select(next.id)
+      setAnnouncement(
+        `Saved your score for item ${selectedItem.order_index + 1}.` +
+          (next ? ` Item ${next.order_index + 1} of ${items.length}: ${next.question}` : ''),
+      )
     } catch (err) {
       setScoreError(err.message)
     } finally {
@@ -344,101 +399,326 @@ function ItemDetail({ item, session, presence, you, scores, onSubmitScore, comme
     }
   }
 
+  function onKey(e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+    const t = e.target
+    const typing = t.closest?.('input, textarea, select, [contenteditable="true"]')
+    if (typing) return
+    if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
+      e.preventDefault()
+      const dlg = helpRef.current
+      if (dlg?.open) dlg.close()
+      else dlg?.showModal()
+      return
+    }
+    if (view !== 'scoring' || !selectedItem) return
+    const onControl = t.closest?.('button, a, summary')
+
+    if (e.key === 'j' || e.key === 'J') {
+      e.preventDefault()
+      step(1)
+    } else if (e.key === 'k' || e.key === 'K') {
+      e.preventDefault()
+      step(-1)
+    } else if (/^[0-9]$/.test(e.key)) {
+      scoreDigit(Number(e.key))
+    } else if (e.key === 'p' || e.key === 'P' || e.key === 'f' || e.key === 'F') {
+      const order = session.rubric.map((_, i) => (activeIndex + i) % session.rubric.length)
+      const target = order.find((i) => session.rubric[i].type === 'pass_fail')
+      if (target !== undefined) setValue(target, e.key.toLowerCase() === 'p' ? 1 : 0)
+    } else if (e.key === 'Enter' && !onControl) {
+      e.preventDefault()
+      submit({ advance: !e.shiftKey })
+    } else if (e.key === 'c' || e.key === 'C') {
+      if (commentRef.current) {
+        e.preventDefault()
+        commentRef.current.focus()
+      }
+    }
+  }
+
+  // Number keys score the highlighted row. On scales past 9 a second
+  // digit can follow quickly ("1", "0" is 10); the row moves on once the
+  // value can't grow any further or the moment passes.
+  function scoreDigit(digit) {
+    const dim = session.rubric[activeIndex]
+    if (!dim || dim.type === 'pass_fail') return
+    const now = Date.now()
+    const prev = pendingDigit.current?.index === activeIndex ? pendingDigit.current : null
+    const { value, pending } = digitInput(prev, digit, dim.scale_max, now)
+    clearTimeout(pendingDigit.current?.timer)
+    pendingDigit.current = null
+    if (value === null) return
+    if (pending) {
+      setValue(activeIndex, value, { stay: true })
+      const index = activeIndex
+      const itemId = selectedItem.id
+      pendingDigit.current = {
+        ...pending,
+        index,
+        timer: setTimeout(() => {
+          pendingDigit.current = null
+          setActive((a) =>
+            a.itemId === itemId && a.index === index
+              ? { itemId, index: Math.min(session.rubric.length - 1, index + 1) }
+              : a,
+          )
+        }, 600),
+      }
+    } else {
+      setValue(activeIndex, value)
+    }
+  }
+
+  keyHandler.current = onKey
+
   return (
-    <div className="item-detail">
-      <div className="item-detail__header">
-        <h2>Item #{item.order_index + 1}</h2>
-        <PresenceIndicator presence={presence} itemId={item.id} you={you} />
-      </div>
-
-      {item.flagged && (
-        <p className="flagged-badge">
-          Needs discussion — reviewers disagree on {item.disagreeing_dimensions?.join(', ')}
-        </p>
-      )}
-
-      {viewers.length > 0 && (
-        <p className="muted small">Also viewing: {viewers.map((v) => v.reviewer_email).join(', ')}</p>
-      )}
-
-      <section className="item-detail__field">
-        <h3>Question</h3>
-        <p>{item.question}</p>
-      </section>
-
-      <section className="item-detail__field">
-        <h3>Retrieved context</h3>
-        <p className="item-detail__context">{item.retrieved_context}</p>
-      </section>
-
-      <section className="item-detail__field">
-        <h3>Generated answer</h3>
-        <p>{item.generated_answer}</p>
-      </section>
-
-      <section className="item-detail__field">
-        <h3>Your score</h3>
-        <RubricScorer
-          rubric={session.rubric}
-          draft={draft}
-          disabled={submitting}
-          onChange={(name, value) => setDraft((d) => ({ ...d, [name]: value }))}
-        />
-        {scoreError && <p className="error-text">{scoreError}</p>}
-        <button
-          type="button"
-          className={`btn btn--primary${justSaved ? ' btn--flash-success' : ''}`}
-          disabled={!isComplete || submitting}
-          onClick={handleSubmit}
-        >
-          {justSaved ? '✓ Saved' : submitting ? 'Submitting…' : myScore ? 'Update score' : 'Submit score'}
-        </button>
-      </section>
-
-      <section className="item-detail__field">
-        <h3>All scores ({scores.length})</h3>
-        {scores.length === 0 ? (
-          <p className="muted small">No one has scored this item yet.</p>
-        ) : (
-          <table className="scores-table">
-            <thead>
-              <tr>
-                <th>Reviewer</th>
-                {session.rubric.map((dim) => (
-                  <th key={dim.name}>{dim.name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {scores.map((s) => (
-                <tr key={s.reviewer_email} className={s.reviewer_email === you ? 'is-you' : ''}>
-                  <td>{s.reviewer_email === you ? `${s.reviewer_email} (you)` : s.reviewer_email}</td>
-                  {session.rubric.map((dim) => (
-                    <td key={dim.name}>{formatScoreValue(dim, s.rubric_scores[dim.name])}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <>
+      <SessionKeys handler={keyHandler} />
+      <p className="visually-hidden" aria-live="polite">
+        {announcement}
+      </p>
+      <PageBar
+        title={session.name}
+        crumb={{ to: '/', label: 'Dashboard' }}
+        status={
+          <>
+            <span className={`pill${status === 'open' ? ' pill--live' : ''}`} role="status">
+              {STATUS_LABEL[status]}
+            </span>
+            {session.blind && (
+              <span
+                className="pill pill--blind"
+                title="Other reviewers' marks, the disagreement flag and the discussion on an item stay hidden until you've scored it"
+              >
+                Blind until you score
+              </span>
+            )}
+          </>
+        }
+      >
+        {items.length > 0 && (
+          <div className="seg" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'scoring'} onClick={() => setView('scoring')}>
+              Scoring
+            </button>
+            <button type="button" aria-pressed={view === 'overview'} onClick={() => setView('overview')}>
+              Overview
+            </button>
+          </div>
         )}
-      </section>
+        {items.length > 0 && <Progress done={items.length - leftToScore} total={items.length} />}
+        <PresenceIndicator presence={presence} itemId={undefined} you={you} />
+        <Popover label={`Members · ${session.members.length}`}>
+          <MembersPanel
+            session={session}
+            you={you}
+            presence={presence}
+            onInvite={handleInvite}
+            canToggleBlind={canToggleBlind}
+            onToggleBlind={handleToggleBlind}
+            blindError={blindError}
+          />
+        </Popover>
+        {exportBlocked ? (
+          <button
+            type="button"
+            className="btn"
+            disabled
+            title="The export holds every reviewer's scores, so in a blind session it opens once you've scored every item"
+          >
+            Export · {leftToScore} left
+          </button>
+        ) : (
+          <Popover label="Export">
+            {(close) => (
+              <div className="menu">
+                <a
+                  className="menu__item"
+                  href={`${api.API_BASE}/api/sessions/${sessionId}/export?format=csv`}
+                  onClick={close}
+                >
+                  CSV<span>one row per score</span>
+                </a>
+                <a
+                  className="menu__item"
+                  href={`${api.API_BASE}/api/sessions/${sessionId}/export?format=json`}
+                  onClick={close}
+                >
+                  JSON<span>items with scores and comments</span>
+                </a>
+              </div>
+            )}
+          </Popover>
+        )}
+      </PageBar>
 
-      <section className="item-detail__field">
-        <h3>Discussion ({comments.length})</h3>
-        {/* Keyed by item.id so switching items remounts the thread fresh
-            — a draft comment shouldn't follow you to a different item. */}
-        <CommentThread
-          key={item.id}
-          comments={comments}
+      <input
+        ref={fileInputRef}
+        id="upload-items"
+        className="visually-hidden"
+        type="file"
+        accept=".json,.csv"
+        aria-label="Add items from a JSON or CSV file"
+        onChange={handleUpload}
+        disabled={uploading}
+        tabIndex={-1}
+      />
+
+      {items.length === 0 ? (
+        <div className="work-empty">
+          <h2>No items yet</h2>
+          <p>
+            Add a JSON or CSV batch. Each item needs a <code>question</code>, the <code>retrieved_context</code> the
+            model was given, and its <code>generated_answer</code>.
+          </p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploading ? 'Adding…' : 'Add items'}
+          </button>
+          {uploadError && <p className="error-text small">{uploadError}</p>}
+        </div>
+      ) : view === 'overview' ? (
+        <Overview
+          items={items}
+          scoresByItem={scoresByItem}
+          session={session}
           you={you}
-          onPost={(text) => onPostComment(item.id, text)}
+          onOpen={(id) => {
+            select(id)
+            setView('scoring')
+          }}
         />
-      </section>
-    </div>
+      ) : (
+        <div className="work">
+          <a
+            className="skip-link"
+            href="#your-score"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById('your-score')?.focus()
+            }}
+          >
+            Skip to your score
+          </a>
+          <div className="work__list">
+            <ItemList
+              ref={listRef}
+              items={items}
+              states={states}
+              scoresByItem={scoresByItem}
+              session={session}
+              presence={presence}
+              you={you}
+              filter={filter}
+              onFilter={setFilter}
+              selectedId={selectedItemId}
+              onSelect={select}
+              flashes={flashes}
+            />
+            <div className="work__list-foot">
+              <button
+                type="button"
+                className="btn btn--text"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading ? 'Adding…' : '+ Add items'}
+              </button>
+              <span>JSON or CSV</span>
+              {uploadError && <p className="error-text small">{uploadError}</p>}
+            </div>
+          </div>
+
+          {selectedItem && (
+            <div className="work__main" ref={readingRef}>
+              <Reading
+                ref={commentRef}
+                item={selectedItem}
+                position={items.indexOf(selectedItem) + 1}
+                total={items.length}
+                viewers={presence.filter((p) => p.item_id === selectedItem.id && p.reviewer_email !== you)}
+                comments={commentsByItem[selectedItem.id] || []}
+                you={you}
+                onPrev={() => step(-1)}
+                onNext={() => step(1)}
+                onPostComment={handlePostComment}
+                onShowKeys={() => helpRef.current?.showModal()}
+                discussion={!stacked}
+              />
+              <Room
+                item={selectedItem}
+                session={session}
+                scores={scoresFor(selectedItem.id)}
+                you={you}
+                draft={draftValues}
+                activeDim={activeIndex}
+                onActivate={(index) => setActive({ itemId: selectedItem.id, index })}
+                onSet={setValue}
+                onSubmit={submit}
+                submitting={submitting}
+                scoreError={scoreError}
+                onSetDiscussion={handleSetDiscussion}
+                after={{ unchanged, hasNext: Boolean(nextItem), total: items.length, needDiscussion }}
+              />
+              {stacked && (
+                <Discussion
+                  ref={commentRef}
+                  className="work__discussion"
+                  item={selectedItem}
+                  comments={commentsByItem[selectedItem.id] || []}
+                  you={you}
+                  onPostComment={handlePostComment}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <dialog ref={helpRef} className="keys-help" aria-labelledby="keys-help-title">
+        <h2 id="keys-help-title">Keyboard</h2>
+        <dl>
+          {SHORTCUTS.map(([k, what]) => (
+            <div key={k}>
+              <dt>
+                <kbd>{k}</kbd>
+              </dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
+        <form method="dialog">
+          <button type="submit" className="btn">
+            Close
+          </button>
+        </form>
+      </dialog>
+    </>
   )
 }
 
-function formatScoreValue(dim, value) {
-  if (value === undefined) return '—'
-  return dim.type === 'pass_fail' ? (value === 1 ? 'Pass' : 'Fail') : value
+// SessionKeys listens for the session view's shortcuts. The handler lives
+// in a ref the view refreshes on every render, so the listener is added
+// once and always sees current state.
+function SessionKeys({ handler }) {
+  useEffect(() => {
+    const listen = (e) => handler.current?.(e)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [handler])
+  return null
+}
+
+// groupByItem turns a flat list of scores or comments into {itemId: [...]}.
+function groupByItem(list) {
+  const out = {}
+  for (const entry of list) {
+    ;(out[entry.item_id] ||= []).push(entry)
+  }
+  return out
 }

@@ -167,3 +167,63 @@ func TestHub_JoinReusesLiveHub(t *testing.T) {
 		t.Error("join should put clients of the same session in the same hub while it has clients")
 	}
 }
+
+func TestSessionHub_BroadcastEachPerRecipient(t *testing.T) {
+	sh := newSessionHub("s1", func() {})
+	alice := newClient(sh, nil, "alice@unc.edu")
+	aliceTab2 := newClient(sh, nil, "alice@unc.edu")
+	bob := newClient(sh, nil, "bob@unc.edu")
+	carol := newClient(sh, nil, "carol@unc.edu")
+	for _, c := range []*Client{alice, aliceTab2, bob, carol} {
+		sh.addClient(c)
+	}
+
+	calls := map[string]int{}
+	sh.broadcastEach(TypeComment, func(email string) interface{} {
+		calls[email]++
+		switch email {
+		case "alice@unc.edu":
+			return map[string]string{"for": "alice"}
+		case "bob@unc.edu":
+			return map[string]string{"for": "bob"}
+		}
+		return nil // carol gets nothing
+	})
+
+	if calls["alice@unc.edu"] != 1 {
+		t.Errorf("payloadFor called %d times for alice's two tabs, want 1", calls["alice@unc.edu"])
+	}
+
+	recvFor := func(c *Client) string {
+		t.Helper()
+		select {
+		case data := <-c.send:
+			var env envelope
+			if err := json.Unmarshal(data, &env); err != nil {
+				t.Fatal(err)
+			}
+			var p map[string]string
+			if err := json.Unmarshal(env.Payload, &p); err != nil {
+				t.Fatal(err)
+			}
+			return p["for"]
+		case <-time.After(time.Second):
+			t.Fatal("timed out")
+			return ""
+		}
+	}
+	if got := recvFor(alice); got != "alice" {
+		t.Errorf("alice got %q", got)
+	}
+	if got := recvFor(aliceTab2); got != "alice" {
+		t.Errorf("alice's second tab got %q", got)
+	}
+	if got := recvFor(bob); got != "bob" {
+		t.Errorf("bob got %q", got)
+	}
+	select {
+	case data := <-carol.send:
+		t.Errorf("carol should get nothing, got %s", data)
+	default:
+	}
+}

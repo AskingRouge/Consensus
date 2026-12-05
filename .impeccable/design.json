@@ -1,0 +1,905 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "title": "Design System: Consensus",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(98.9% 0.003 286.4)",
+        "purpose": "Page ground, item list, dock, page bar.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424243",
+          "#616162",
+          "#828284",
+          "#a5a5a6",
+          "#c9c9ca",
+          "#eeeeef"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "purpose": "Working panels, controls, popovers.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken",
+        "canonical": "oklch(96.6% 0.007 295.5)",
+        "purpose": "Hover wash, segmented well, skeletons, code.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#424244",
+          "#616164",
+          "#828285",
+          "#a5a4a7",
+          "#c9c9ca",
+          "#eeeeef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(21.1% 0.043 286.3)",
+        "purpose": "Primary text, others’ marks, primary button (17.2:1).",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#24242c",
+          "#414050",
+          "#5f5e76",
+          "#807f98",
+          "#a3a3b5",
+          "#c8c8d3",
+          "#eeeef3"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "oklch(45.1% 0.041 290.2)",
+        "purpose": "Secondary text and labels (7.2:1).",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#25242c",
+          "#42404f",
+          "#615e74",
+          "#827f97",
+          "#a4a3b4",
+          "#c9c8d2",
+          "#eeeef2"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "oklch(53.9% 0.037 290.8)",
+        "purpose": "Quiet text, 4.6:1 or better on every light ground.",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#25242b",
+          "#42404e",
+          "#615e73",
+          "#827f95",
+          "#a5a3b3",
+          "#c9c8d2",
+          "#eeeef2"
+        ]
+      },
+      "ink-reading": {
+        "role": "neutral",
+        "displayName": "Reading Ink",
+        "canonical": "oklch(35.1% 0.043 289.5)",
+        "purpose": "Retrieved context, a step below the answer.",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#25242c",
+          "#414050",
+          "#605e76",
+          "#817f98",
+          "#a4a3b5",
+          "#c8c8d3",
+          "#eeeef3"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "oklch(29.7% 0.057 288.1)",
+        "purpose": "Primary button hover.",
+        "tonalRamp": [
+          "#0b0b0f",
+          "#24242f",
+          "#413f54",
+          "#605d7c",
+          "#807e9f",
+          "#a3a2bb",
+          "#c8c7d6",
+          "#eeeef4"
+        ]
+      },
+      "staff": {
+        "role": "neutral",
+        "displayName": "Staff Grey",
+        "canonical": "oklch(83.6% 0.021 292.1)",
+        "purpose": "Staff lines, mini-axis rules, context rule, settled cells.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252429",
+          "#424148",
+          "#61606b",
+          "#82818d",
+          "#a5a4ad",
+          "#c9c8ce",
+          "#eeeef0"
+        ]
+      },
+      "staff-strong": {
+        "role": "neutral",
+        "displayName": "Staff Grey, Strong",
+        "canonical": "oklch(78.5% 0.027 293.0)",
+        "purpose": "Settled number boxes and glyph strokes.",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252429",
+          "#42404a",
+          "#615f6e",
+          "#828090",
+          "#a5a3af",
+          "#c9c8cf",
+          "#eeeef1"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(92.3% 0.014 295.3)",
+        "purpose": "Hairlines between regions.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252527",
+          "#424146",
+          "#616067",
+          "#838189",
+          "#a5a4aa",
+          "#c9c8cc",
+          "#eeeef0"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "oklch(95.5% 0.008 293.9)",
+        "purpose": "Hairlines between rows.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252526",
+          "#424144",
+          "#616065",
+          "#828286",
+          "#a5a4a8",
+          "#c9c9cb",
+          "#eeeeef"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "oklch(87.4% 0.023 294.0)",
+        "purpose": "Outline of buttons, inputs, score keys.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252429",
+          "#424149",
+          "#625f6c",
+          "#83808e",
+          "#a5a3ad",
+          "#c9c8ce",
+          "#eeeef1"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Indigo Rail",
+        "canonical": "oklch(25.7% 0.086 281.3)",
+        "purpose": "The left frame and login panel.",
+        "tonalRamp": [
+          "#0a0b11",
+          "#222334",
+          "#3d3f5e",
+          "#5a5c8b",
+          "#7a7daf",
+          "#9fa2c6",
+          "#c5c7de",
+          "#edeef7"
+        ]
+      },
+      "rail-raised": {
+        "role": "neutral",
+        "displayName": "Rail Raised",
+        "canonical": "oklch(33.0% 0.110 281.3)",
+        "purpose": "Active rail link.",
+        "tonalRamp": [
+          "#0a0a12",
+          "#222338",
+          "#3c3d65",
+          "#585a96",
+          "#787bba",
+          "#9da1cf",
+          "#c4c7e3",
+          "#ecedfa"
+        ]
+      },
+      "rail-track": {
+        "role": "neutral",
+        "displayName": "Rail Track",
+        "canonical": "oklch(38.0% 0.121 281.4)",
+        "purpose": "Progress tracks and specimen staff lines on the rail.",
+        "tonalRamp": [
+          "#0a0a13",
+          "#21223a",
+          "#3c3c69",
+          "#58589b",
+          "#787ac0",
+          "#9da0d4",
+          "#c4c6e6",
+          "#ecedfb"
+        ]
+      },
+      "rail-ink": {
+        "role": "neutral",
+        "displayName": "Rail Ink",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "purpose": "Primary text on the rail.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rail-ink-2": {
+        "role": "neutral",
+        "displayName": "Rail Ink 2",
+        "canonical": "oklch(83.6% 0.056 288.6)",
+        "purpose": "Rail text (9.5:1).",
+        "tonalRamp": [
+          "#0b0b0f",
+          "#24242f",
+          "#413f54",
+          "#605d7c",
+          "#817e9e",
+          "#a4a2ba",
+          "#c8c7d6",
+          "#eeeef4"
+        ]
+      },
+      "rail-ink-3": {
+        "role": "neutral",
+        "displayName": "Rail Ink 3",
+        "canonical": "oklch(70.1% 0.073 288.0)",
+        "purpose": "Quiet rail text: 4.5:1 or better on the rail, a hovered row and the open one.",
+        "tonalRamp": [
+          "#0b0a10",
+          "#242332",
+          "#403e5b",
+          "#5f5b86",
+          "#807caa",
+          "#a3a1c2",
+          "#c7c7db",
+          "#eeedf6"
+        ]
+      },
+      "rail-you": {
+        "role": "primary",
+        "displayName": "Rail Violet",
+        "canonical": "oklch(70.9% 0.159 293.5)",
+        "purpose": "You on the indigo rail: progress, to-score badge.",
+        "tonalRamp": [
+          "#0c0914",
+          "#271f3e",
+          "#453571",
+          "#674da7",
+          "#8770cd",
+          "#a899dd",
+          "#cac3ec",
+          "#efecfe"
+        ]
+      },
+      "rail-pencil": {
+        "role": "secondary",
+        "displayName": "Rail Orange",
+        "canonical": "oklch(83.7% 0.117 66.3)",
+        "purpose": "Disagreement on the indigo rail: counts and badge.",
+        "tonalRamp": [
+          "#100a04",
+          "#33210d",
+          "#5c3911",
+          "#875412",
+          "#ab753a",
+          "#c49c74",
+          "#ddc4ad",
+          "#f7ece3"
+        ]
+      },
+      "rail-focus": {
+        "role": "neutral",
+        "displayName": "Rail Focus",
+        "canonical": "oklch(81.1% 0.101 293.6)",
+        "purpose": "Focus ring on indigo.",
+        "tonalRamp": [
+          "#0b0a11",
+          "#262235",
+          "#443b60",
+          "#64578f",
+          "#8578b3",
+          "#a69ec9",
+          "#cac5e0",
+          "#efedf8"
+        ]
+      },
+      "you": {
+        "role": "primary",
+        "displayName": "You Violet",
+        "canonical": "oklch(54.1% 0.247 293.0)",
+        "purpose": "You and your selection only: your marks, selected number box, pressed key, active filter, progress, focus.",
+        "tonalRamp": [
+          "#0c0819",
+          "#28194c",
+          "#49288a",
+          "#6c36cd",
+          "#8c5df4",
+          "#aa90fb",
+          "#cbbfff",
+          "#efeaff"
+        ]
+      },
+      "you-strong": {
+        "role": "primary",
+        "displayName": "You Violet, Text",
+        "canonical": "oklch(49.1% 0.241 292.6)",
+        "purpose": "Violet as text and links (6.9:1 on paper).",
+        "tonalRamp": [
+          "#0c0819",
+          "#28194b",
+          "#482988",
+          "#6b39cb",
+          "#8b5ff2",
+          "#a991fa",
+          "#cabffe",
+          "#efebff"
+        ]
+      },
+      "you-tint": {
+        "role": "primary",
+        "displayName": "You Tint",
+        "canonical": "oklch(96.3% 0.020 298.2)",
+        "purpose": "Selected row and active dock row.",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252428",
+          "#434148",
+          "#625f6a",
+          "#83808c",
+          "#a6a3ac",
+          "#c9c8cd",
+          "#efeef0"
+        ]
+      },
+      "you-tint-2": {
+        "role": "primary",
+        "displayName": "You Tint, Strong",
+        "canonical": "oklch(93.2% 0.037 297.5)",
+        "purpose": "Active filter tab, row flash, stale saved mark.",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#26242b",
+          "#43404d",
+          "#635e72",
+          "#847f94",
+          "#a6a2b2",
+          "#cac7d1",
+          "#efeef2"
+        ]
+      },
+      "you-ink": {
+        "role": "primary",
+        "displayName": "You Ink",
+        "canonical": "oklch(38.0% 0.178 293.7)",
+        "purpose": "Text on you-tint-2 (8.9:1).",
+        "tonalRamp": [
+          "#0c0915",
+          "#271e41",
+          "#463376",
+          "#6849af",
+          "#896cd5",
+          "#a897e4",
+          "#cbc2f0",
+          "#efebff"
+        ]
+      },
+      "pencil": {
+        "role": "secondary",
+        "displayName": "Burnt Orange Pencil",
+        "canonical": "oklch(55.3% 0.174 38.4)",
+        "purpose": "Disagreement only: bracket, over-threshold delta, open cells, flag border.",
+        "tonalRamp": [
+          "#140704",
+          "#3e180c",
+          "#6f280f",
+          "#a5380d",
+          "#cc5c37",
+          "#df8d73",
+          "#efbcab",
+          "#ffe9e2"
+        ]
+      },
+      "pencil-ink": {
+        "role": "secondary",
+        "displayName": "Pencil Ink",
+        "canonical": "oklch(47.0% 0.143 37.3)",
+        "purpose": "Flag body text on pencil-tint (6.8:1).",
+        "tonalRamp": [
+          "#130805",
+          "#3a1b12",
+          "#692e1d",
+          "#9b4228",
+          "#c16449",
+          "#d6927d",
+          "#e9beb1",
+          "#fceae4"
+        ]
+      },
+      "pencil-tint": {
+        "role": "secondary",
+        "displayName": "Pencil Tint",
+        "canonical": "oklch(97.4% 0.016 58.6)",
+        "purpose": "Flag ground.",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#272422",
+          "#46413d",
+          "#685f5a",
+          "#89807a",
+          "#aaa49f",
+          "#ccc8c5",
+          "#f0eeed"
+        ]
+      },
+      "pencil-line": {
+        "role": "secondary",
+        "displayName": "Pencil Line",
+        "canonical": "oklch(82.5% 0.083 55.4)",
+        "purpose": "Outline of the flag action button.",
+        "tonalRamp": [
+          "#0f0a07",
+          "#312117",
+          "#573b27",
+          "#815638",
+          "#a47758",
+          "#bf9d87",
+          "#d9c5b7",
+          "#f5ede7"
+        ]
+      },
+      "pencil-faded": {
+        "role": "secondary",
+        "displayName": "Pencil, Discussed",
+        "canonical": "oklch(80.7% 0.075 51.6)",
+        "purpose": "A bracket kept as a record after discussion.",
+        "tonalRamp": [
+          "#0f0a07",
+          "#302119",
+          "#563b2b",
+          "#7f563e",
+          "#a2775e",
+          "#be9d8b",
+          "#d8c5b9",
+          "#f5ede8"
+        ]
+      },
+      "live": {
+        "role": "tertiary",
+        "displayName": "Live Green",
+        "canonical": "oklch(52.7% 0.137 150.1)",
+        "purpose": "The Live tag and invite confirmation only.",
+        "tonalRamp": [
+          "#050e07",
+          "#112c18",
+          "#194e29",
+          "#1e733a",
+          "#46965b",
+          "#7eb489",
+          "#b3d3b8",
+          "#e5f3e7"
+        ]
+      },
+      "live-tint": {
+        "role": "tertiary",
+        "displayName": "Live Tint",
+        "canonical": "oklch(96.3% 0.019 157.9)",
+        "purpose": "Reserved Live ground.",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#222624",
+          "#3d4440",
+          "#5a645e",
+          "#7b857e",
+          "#9fa7a2",
+          "#c6cac7",
+          "#edefee"
+        ]
+      },
+      "live-line": {
+        "role": "tertiary",
+        "displayName": "Live Line",
+        "canonical": "oklch(88.3% 0.050 156.1)",
+        "purpose": "Live tag border.",
+        "tonalRamp": [
+          "#090c0a",
+          "#1e2821",
+          "#35473b",
+          "#4d6957",
+          "#6e8b77",
+          "#96ab9d",
+          "#c0cdc4",
+          "#ebf0ec"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "canonical": "oklch(50.5% 0.190 27.5)",
+        "purpose": "Errors only.",
+        "tonalRamp": [
+          "#150605",
+          "#411511",
+          "#74201c",
+          "#ac2b26",
+          "#d35147",
+          "#e6877c",
+          "#f3b9b1",
+          "#ffe8e4"
+        ]
+      },
+      "error-tint": {
+        "role": "tertiary",
+        "displayName": "Error Tint",
+        "canonical": "oklch(96.1% 0.016 17.4)",
+        "purpose": "Error message ground.",
+        "tonalRamp": [
+          "#0c0b0b",
+          "#282424",
+          "#474040",
+          "#695e5e",
+          "#8b7f7f",
+          "#aba3a3",
+          "#cdc8c8",
+          "#f0eeee"
+        ]
+      },
+      "error-line": {
+        "role": "tertiary",
+        "displayName": "Error Line",
+        "canonical": "oklch(87.1% 0.047 18.1)",
+        "purpose": "Error message border.",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#2d2222",
+          "#503c3c",
+          "#775858",
+          "#997979",
+          "#b79e9e",
+          "#d4c5c5",
+          "#f3eded"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "question": {
+        "displayName": "Question",
+        "purpose": "The item's question in the reading column, max 34ch."
+      },
+      "login-line": {
+        "displayName": "Login Line",
+        "purpose": "The one serif sentence on the login panel."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Retrieved context and generated answer, max 68ch."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Login form heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page-bar titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Headings for the room, ledger, side lists, overview."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, tabular figures."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, segmented control, score keys, field labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta lines, counts, tags, deltas, filter tabs."
+      },
+      "notation": {
+        "displayName": "Notation",
+        "purpose": "Staff value labels, kbd caps, badges, avatar initials; 11.5px for reviewer initials under staves."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-pop",
+        "value": "0 10px 28px -12px rgba(23, 21, 43, 0.28), 0 2px 6px -2px rgba(23, 21, 43, 0.08)",
+        "purpose": "The only shadow: popover panels and the keyboard-help dialog."
+      },
+      {
+        "name": "hairline-inset",
+        "value": "inset 0 0 0 1px #e6e4ee",
+        "purpose": "Pressed segment of the segmented control. A line, not elevation."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px rgba(124, 58, 237, 0.16)",
+        "purpose": "Input focus, with a you-coloured border."
+      },
+      {
+        "name": "stamp-double-rule",
+        "value": "inset 0 0 0 2px #ffffff, inset 0 0 0 3px #d6d3e4",
+        "purpose": "The Discussed stamp's inner second rule."
+      },
+      {
+        "name": "avatar-ring",
+        "value": "0 0 0 2px #ffffff",
+        "purpose": "Separates stacked avatars; takes the ground colour (paper ring at 1.5px in item rows)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions."
+      },
+      {
+        "name": "dur-fast",
+        "value": "140ms",
+        "purpose": "Hover, control state, pop-in."
+      },
+      {
+        "name": "dur",
+        "value": "220ms",
+        "purpose": "Marks moving and landing, progress, rail fold."
+      },
+      {
+        "name": "mark-land",
+        "value": "scale 0.4 to 1 with fade, 220ms (260ms on the login specimen)",
+        "purpose": "A score mark arriving on a staff."
+      },
+      {
+        "name": "bracket-draw",
+        "value": "stroke-dashoffset 1 to 0, 420ms after 80ms (480ms after 1000ms on login)",
+        "purpose": "The disagreement bracket drawing itself."
+      },
+      {
+        "name": "stamp-in",
+        "value": "scale 1.12 and -2deg rotate to rest, with fade, 260ms",
+        "purpose": "The Discussed stamp landing."
+      },
+      {
+        "name": "row-flash",
+        "value": "you-tint-2 wash at 0.9 opacity fading to 0 over 1.2s",
+        "purpose": "An item row when a live score lands."
+      },
+      {
+        "name": "pop-in",
+        "value": "translateY(-4px) and fade, 140ms",
+        "purpose": "Popover panels opening."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transforms disabled; marks, brackets, stamps and popovers fade only; skeleton pulse stops",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "bar-progress",
+        "value": "1439px",
+        "purpose": "Page bar drops the progress track."
+      },
+      {
+        "name": "medium",
+        "value": "1180px",
+        "purpose": "Rail folds by default; the room flows under the reading column with a sticky dock; item questions get two lines."
+      },
+      {
+        "name": "desk",
+        "value": "1100px",
+        "purpose": "Dashboard single column; page bar hides progress and presence; ledger drops reviewers."
+      },
+      {
+        "name": "login",
+        "value": "860px",
+        "purpose": "Login drops the indigo panel."
+      },
+      {
+        "name": "narrow",
+        "value": "760px",
+        "purpose": "Rail always folded; page bar wraps; item list stacks at 40vh; ledger rows compress."
+      }
+    ],
+    "frame": {
+      "rail": "232px",
+      "railCollapsed": "64px",
+      "pageBar": "58px",
+      "itemList": "clamp(260px, 25%, 330px)",
+      "room": "clamp(340px, 44%, 430px)",
+      "deskSide": "clamp(300px, 30%, 380px)",
+      "staffStep": "12px per value for scales up to 7 values, every value labelled; ruled axis above that"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one committing action on a surface: Submit, Create, Sign in.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Submit <kbd class=\"ds-kbd\">Enter</kbd></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-btn-primary { background: #17152b; border-color: #17152b; color: #fff; font-weight: 600; } .ds-btn-primary:hover { background: #2c2848; border-color: #2c2848; } .ds-btn-primary:active { background: #000; } .ds-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid rgba(255,255,255,0.24); border-radius: 4px; background: rgba(255,255,255,0.12); font: 600 11px/1 'Public Sans Variable', sans-serif; color: #fff; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: outlined, quiet.",
+      "html": "<button class=\"ds-btn-secondary\">Export</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 500 13px/1 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { border-color: #6e6b83; background: #f4f3f8; } .ds-btn-secondary:active { background: #f0eff5; } .ds-btn-secondary:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Inputs and selects: hairline, 6px, violet focus halo.",
+      "html": "<label class=\"ds-field\"><span>Session name</span><input class=\"ds-input\" placeholder=\"e.g. Week 3 batch\"></label>",
+      "css": ".ds-field { display: block; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; } .ds-field span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: #55526b; } .ds-input { width: 100%; min-height: 32px; padding: 0 12px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 400 14px/1.4 'Public Sans Variable', sans-serif; transition: border-color 140ms cubic-bezier(0.16,1,0.3,1), box-shadow 140ms cubic-bezier(0.16,1,0.3,1); } .ds-input::placeholder { color: #6e6b83; } .ds-input:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.16); }"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail-link-active",
+      "description": "The indigo rail: links, a session row with its count and violet progress line, and the folded badges.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-link is-active\" href=\"#\">Dashboard</a><a class=\"ds-rail-session\" href=\"#\"><span>Week 3 batch</span><span class=\"ds-rail-count\">4/12</span><span class=\"ds-rail-progress\"><span style=\"width:33%\"></span></span></a><a class=\"ds-rail-session\" href=\"#\"><span>Pilot set</span><span class=\"ds-rail-count is-pencil\">2 open</span></a><div class=\"ds-rail-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/></svg><span class=\"ds-badge ds-badge-you\">3</span><span class=\"ds-badge ds-badge-pencil\">2</span></div></nav>",
+      "css": ".ds-rail { width: 232px; padding: 12px; background: #1e1b4b; display: flex; flex-direction: column; gap: 4px; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-rail-link { display: flex; align-items: center; height: 34px; padding: 0 8px; border-radius: 6px; color: #c7c4ec; font-size: 13px; font-weight: 500; text-decoration: none; transition: background 140ms cubic-bezier(0.16,1,0.3,1), color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-rail-link:hover { background: rgba(255,255,255,0.06); color: #fff; } .ds-rail-link.is-active { background: #2e2a6b; color: #fff; } .ds-rail-link:focus-visible, .ds-rail-session:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; } .ds-rail-session { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; padding: 7px 8px 8px; border-radius: 6px; color: #c7c4ec; font-size: 13px; text-decoration: none; } .ds-rail-session:hover { background: rgba(255,255,255,0.06); color: #fff; } .ds-rail-count { font-size: 12px; color: #9c98ca; } .ds-rail-count.is-pencil { color: #fdba74; font-weight: 600; } .ds-rail-progress { grid-column: 1 / -1; height: 2px; margin-top: 7px; border-radius: 2px; background: #3a3680; overflow: hidden; } .ds-rail-progress span { display: block; height: 100%; background: #a78bfa; } .ds-rail-icon { position: relative; display: inline-flex; margin: 12px 8px; color: #c7c4ec; } .ds-badge { position: absolute; right: -12px; min-width: 17px; height: 16px; padding: 0 4px; border-radius: 2px; color: #1e1b4b; font: 700 11px/16px 'Public Sans Variable', sans-serif; text-align: center; } .ds-badge-you { top: -8px; background: #a78bfa; } .ds-badge-pencil { bottom: -8px; background: #fdba74; }"
+    },
+    {
+      "name": "Square Tags",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Live and Blind: a word with a hairline, 2px corners, never a filled pill.",
+      "html": "<span class=\"ds-tag ds-tag-live\">Live</span> <span class=\"ds-tag ds-tag-blind\">Blind</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border: 1px solid #e6e4ee; border-radius: 2px; font: 500 12px/1 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; color: #55526b; } .ds-tag-live { color: #15803d; border-color: #bfe3cb; } .ds-tag-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } .ds-tag-blind { color: #55526b; border-color: #d6d3e4; }"
+    },
+    {
+      "name": "Staff with Bracket",
+      "kind": "custom",
+      "refersTo": "staff",
+      "description": "One rubric dimension: a line per value 12px apart, a mark per reviewer (yours violet), the draft ring, and the burnt-orange bracket when the spread reaches the threshold.",
+      "html": "<figure class=\"ds-staff\"><figcaption><span>Retrieval quality</span><span class=\"ds-over\">Δ 3 ≥ 2</span></figcaption><svg viewBox=\"0 0 380 79\" class=\"ds-staff-svg\"><g class=\"ds-lines\"><line x1=\"58\" x2=\"370\" y1=\"10\" y2=\"10\"/><line x1=\"58\" x2=\"370\" y1=\"22\" y2=\"22\"/><line x1=\"58\" x2=\"370\" y1=\"34\" y2=\"34\"/><line x1=\"58\" x2=\"370\" y1=\"46\" y2=\"46\"/><line x1=\"58\" x2=\"370\" y1=\"58\" y2=\"58\"/></g><g class=\"ds-labels\"><text x=\"32\" y=\"14\" text-anchor=\"end\">5</text><text x=\"32\" y=\"26\" text-anchor=\"end\">4</text><text x=\"32\" y=\"38\" text-anchor=\"end\">3</text><text x=\"32\" y=\"50\" text-anchor=\"end\">2</text><text x=\"32\" y=\"62\" text-anchor=\"end\">1</text></g><path class=\"ds-bracket\" pathLength=\"1\" d=\"M52 10 H44 V46 H52\"/><circle class=\"ds-mark is-you\" cx=\"118\" cy=\"10\" r=\"7\"/><circle class=\"ds-mark\" cx=\"214\" cy=\"46\" r=\"7\"/><circle class=\"ds-draft\" cx=\"310\" cy=\"22\" r=\"6.25\"/><text class=\"ds-who is-you\" x=\"118\" y=\"74\" text-anchor=\"middle\">You</text><text class=\"ds-who\" x=\"214\" y=\"74\" text-anchor=\"middle\">MK</text><text class=\"ds-who\" x=\"310\" y=\"74\" text-anchor=\"middle\">JR</text></svg></figure>",
+      "css": ".ds-staff { margin: 0; padding: 8px 16px; background: #fff; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-staff figcaption { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #17152b; } .ds-over { font-size: 12px; font-weight: 600; color: #c2410c; } .ds-staff-svg { display: block; width: 100%; height: auto; overflow: visible; } .ds-lines line { stroke: #c9c7d6; stroke-width: 1; } .ds-labels text { font: 500 11px 'Public Sans Variable', sans-serif; fill: #6e6b83; } .ds-who { font: 500 11.5px 'Public Sans Variable', sans-serif; fill: #55526b; } .ds-who.is-you { fill: #6d28d9; font-weight: 600; } .ds-mark { fill: #17152b; transform-box: fill-box; transform-origin: center; animation: ds-land 220ms cubic-bezier(0.16,1,0.3,1); } .ds-mark.is-you { fill: #7c3aed; } .ds-draft { fill: #fff; stroke: #7c3aed; stroke-width: 2; } .ds-bracket { fill: none; stroke: #c2410c; stroke-width: 2.2; stroke-dasharray: 1; animation: ds-draw 420ms cubic-bezier(0.16,1,0.3,1) 80ms backwards; } @keyframes ds-land { from { opacity: 0; transform: scale(0.4); } } @keyframes ds-draw { from { stroke-dashoffset: 1; } } @media (prefers-reduced-motion: reduce) { .ds-mark, .ds-bracket { animation-name: ds-fade !important; } @keyframes ds-fade { from { opacity: 0; } } }"
+    },
+    {
+      "name": "Score Dock",
+      "kind": "custom",
+      "refersTo": "dock-key",
+      "description": "Your score pinned under the staves: one row of keys per dimension, active row tinted, chosen key filled violet.",
+      "html": "<div class=\"ds-dock\"><div class=\"ds-dock-row is-active\"><span class=\"ds-dock-label\">Retrieval</span><div class=\"ds-keys\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key is-on\">4</button><button class=\"ds-key\">5</button></div></div><div class=\"ds-dock-row\"><span class=\"ds-dock-label\">Safety</span><div class=\"ds-keys ds-keys-pf\"><button class=\"ds-key\">Pass</button><button class=\"ds-key\">Fail</button></div></div></div>",
+      "css": ".ds-dock { padding: 12px 24px 16px; border-top: 1px solid #e6e4ee; background: #fbfbfd; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-dock-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; gap: 8px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; } .ds-dock-row.is-active { background: #f4f0ff; } .ds-dock-label { font-size: 13px; font-weight: 500; color: #55526b; } .ds-dock-row.is-active .ds-dock-label { color: #17152b; font-weight: 600; } .ds-keys { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; } .ds-keys-pf { grid-template-columns: repeat(2, minmax(0,1fr)); } .ds-key { height: 32px; border: 1px solid #d6d3e4; border-radius: 6px; background: #fff; color: #17152b; font: 600 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms cubic-bezier(0.16,1,0.3,1); } .ds-key:hover { border-color: #7c3aed; } .ds-key:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-key.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; }"
+    },
+    {
+      "name": "Item Row with Rehearsal Number and Glyph",
+      "kind": "custom",
+      "refersTo": "rehearsal-number",
+      "description": "An item in the list: square number box, question and meta, the three-line glyph of each dimension's spread.",
+      "html": "<button class=\"ds-row is-selected\"><span class=\"ds-num\">7</span><span class=\"ds-row-main\"><span class=\"ds-q\">Which readings cover week 3?</span><span class=\"ds-meta\"><span class=\"ds-pencil\">Needs discussion</span> · 3 scored</span></span><svg class=\"ds-glyph\" viewBox=\"0 0 40 20\"><path class=\"ds-glyph-staff\" d=\"M2 3H38M2 10H38M2 17H38\"/><line class=\"ds-glyph-mark is-over\" x1=\"8.7\" x2=\"8.7\" y1=\"3\" y2=\"13.5\"/><line class=\"ds-glyph-mark\" x1=\"20\" x2=\"20\" y1=\"6.5\" y2=\"10\"/><line class=\"ds-glyph-mark\" x1=\"31.3\" x2=\"31.3\" y1=\"3\" y2=\"3\"/></svg></button>",
+      "css": ".ds-row { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 320px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid #f0eff5; background: none; text-align: left; color: #17152b; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 140ms cubic-bezier(0.16,1,0.3,1); } .ds-row:hover { background: #f4f3f8; } .ds-row:focus-visible { outline: 2px solid #7c3aed; outline-offset: -2px; } .ds-row.is-selected { background: #f4f0ff; } .ds-num { display: inline-grid; place-items: center; width: 26px; height: 22px; border: 1.5px solid #17152b; background: #fff; font: 600 12px/1 'Public Sans Variable', sans-serif; } .ds-row.is-selected .ds-num { background: #7c3aed; border-color: #7c3aed; color: #fff; } .ds-row-main { min-width: 0; } .ds-q { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-meta { display: block; margin-top: 2px; font-size: 12px; color: #55526b; } .ds-pencil { color: #c2410c; font-weight: 600; } .ds-glyph { width: 40px; height: 20px; overflow: visible; } .ds-glyph-staff { stroke: #e6e4ee; stroke-width: 1; fill: none; } .ds-glyph-mark { stroke: #55526b; stroke-width: 3.5; stroke-linecap: round; } .ds-glyph-mark.is-over { stroke: #c2410c; }"
+    },
+    {
+      "name": "Flag and Discussed Stamp",
+      "kind": "custom",
+      "refersTo": "flag",
+      "description": "An over-threshold item's banner, and the stamp that replaces it once the room has talked it through.",
+      "html": "<div class=\"ds-flag\"><span class=\"ds-flag-text\"><strong>Needs discussion</strong>Retrieval quality is 3 apart.</span><button class=\"ds-flag-action\">Mark discussed</button></div><div class=\"ds-stamp\"><strong>Discussed</strong> by MK</div>",
+      "css": ".ds-flag { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 12px; border: 1.5px solid #c2410c; border-radius: 6px; background: #fff4ec; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; } .ds-flag-text { flex: 1; font-size: 13px; color: #9a3412; } .ds-flag-text strong { margin-right: 8px; } .ds-flag-action { min-height: 32px; padding: 0 12px; border: 1px solid #f0b892; border-radius: 6px; background: #fff; color: #9a3412; font: 500 13px/1 'Public Sans Variable', sans-serif; cursor: pointer; } .ds-flag-action:hover { border-color: #c2410c; } .ds-flag-action:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; } .ds-stamp { display: inline-flex; align-items: baseline; gap: 8px; padding: 5px 10px; border: 1.5px solid #55526b; border-radius: 4px; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d6d3e4; color: #55526b; font: 12px 'Public Sans Variable', sans-serif; transform-origin: left center; animation: ds-stamp 260ms cubic-bezier(0.16,1,0.3,1); } .ds-stamp strong { font-size: 13px; color: #17152b; letter-spacing: 0.01em; } @keyframes ds-stamp { from { opacity: 0; transform: scale(1.12) rotate(-2deg); } }"
+    },
+    {
+      "name": "Mini-Axis and Ledger Cells",
+      "kind": "custom",
+      "refersTo": "mini-axis",
+      "description": "The overview/dashboard cell for one dimension of one item, and the dashboard's per-item cell strip.",
+      "html": "<span class=\"ds-cell is-over\"><svg viewBox=\"0 0 112 22\" class=\"ds-axis\"><line class=\"ds-rule\" x1=\"6\" x2=\"106\" y1=\"10\" y2=\"10\"/><line class=\"ds-rule\" x1=\"6\" x2=\"6\" y1=\"7\" y2=\"13\"/><line class=\"ds-rule\" x1=\"106\" x2=\"106\" y1=\"7\" y2=\"13\"/><path class=\"ds-ax-bracket\" d=\"M31 15 V19 H106 V15\"/><circle class=\"ds-dot\" cx=\"31\" cy=\"10\" r=\"3.25\"/><circle class=\"ds-dot is-you\" cx=\"106\" cy=\"10\" r=\"3.25\"/></svg><span class=\"ds-delta\">Δ 3</span></span><span class=\"ds-strip\"><i class=\"ds-c ds-c-open\"></i><i class=\"ds-c ds-c-todo\"></i><i class=\"ds-c ds-c-discussed\"></i><i class=\"ds-c ds-c-settled\"></i><i class=\"ds-c ds-c-settled\"></i></span>",
+      "css": ".ds-cell { display: inline-flex; align-items: center; gap: 8px; font-family: 'Public Sans Variable', -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; } .ds-axis { width: 112px; height: 22px; overflow: visible; } .ds-rule { stroke: #c9c7d6; stroke-width: 1; } .ds-dot { fill: #17152b; stroke: #fff; stroke-width: 1; } .ds-dot.is-you { fill: #7c3aed; } .ds-ax-bracket { fill: none; stroke: #c2410c; stroke-width: 1.8; } .ds-delta { min-width: 5.5em; font-size: 12px; color: #6e6b83; } .ds-cell.is-over .ds-delta { color: #c2410c; font-weight: 600; } .ds-strip { display: inline-flex; align-items: center; gap: 3px; margin-left: 16px; } .ds-c { display: inline-block; width: 9px; height: 14px; border-radius: 1.5px; } .ds-c-open { background: #c2410c; } .ds-c-todo { box-shadow: inset 0 0 0 1.5px #7c3aed; } .ds-c-discussed { box-shadow: inset 0 0 0 1.5px #c2410c; opacity: 0.6; } .ds-c-settled { background: #c9c7d6; height: 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Full Score",
+    "overview": "Every rubric dimension is a staff and every reviewer is a mark on it. When the room agrees, the marks sit level like a unison chord; when the spread on a dimension reaches the session threshold, a burnt-orange bracket draws itself between the lowest and highest mark, to scale. The rest of the interface is the score's paper: a near-white ground, dark ink, hairline rules, and an indigo rail down the left that holds your queue and the open disagreements.\n\nThe system is dense and operational. It is built for a small team scoring a batch of under thirty items in one sitting, on a desktop, mostly from the keyboard. Colour is rationed so it can carry meaning: four hues each mean exactly one thing, and everything else is ink on paper. The material being judged (question, retrieved context, generated answer) is set in a serif reading column; everything you operate is set in Public Sans with tabular figures, so numbers line up and never jitter.\n\nIt refuses the generic dashboard: no stat cards, no hero numbers, no rounded pill chips, no status table where a picture of the spread would do. Geometry is exact (marks sit at true scale positions, nothing placed by eye), each fact appears once per view, and states are stamped onto items rather than erased.",
+    "keyCharacteristics": [
+      "Paper ground, ink text, hairline rules; depth from tone and lines, not shadows.",
+      "Four meaning colours, one meaning each: violet is you, burnt orange is disagreement, green is Live, red is an error.",
+      "Staves, marks and brackets as the signature notation, repeated at three sizes (staff, mini-axis, item-list glyph).",
+      "Square rehearsal-number boxes and 2px square tags; 6px controls; 8px panels.",
+      "Motion only when state changes; reduced motion fades instead of moving."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning Rule",
+        "body": "Violet is you or your selection; burnt orange is disagreement; green is Live; red is an error. If a new element is none of those, it is ink on paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape-Carries-It Rule",
+        "body": "Disagreement must read without colour: the bracket's shape and the delta text (\"Δ 3 ≥ 2\") carry it, the hue reinforces it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Serif is for what is being judged (question, context, answer) and the login line. Everything you click, read as a number, or scan as a label is Public Sans with tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Shadow Rule",
+        "body": "Only something floating above the page (a popover or dialog) casts a shadow. Everything else is separated by a line or a change of ground.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use `you` only for you and your selection, `pencil` only for disagreement, `live` only for Live, `error` only for errors.",
+      "**Do** draw disagreement as shape plus text (bracket and \"Δ n ≥ threshold\"), with colour as reinforcement.",
+      "**Do** place marks at true scale positions from the staff geometry; never nudge by eye.",
+      "**Do** show each score, count or flag once per view, beside the thing it counts.",
+      "**Do** stamp state changes (Discussed, reopened, sealed) onto the item and keep the record visible.",
+      "**Do** set every number in Public Sans with tabular figures, and keep serif to question, context, answer and the login line.",
+      "**Do** separate with hairlines (`rule` between regions, `rule-soft` between rows) and grounds (`paper`, `surface`, `sunken`).",
+      "**Do** draw keyboard focus as deliberately as selection: a 2px `you` ring (`rail-focus` on indigo).",
+      "**Do** keep the logo and favicon exactly as shipped."
+    ],
+    "donts": [
+      "**Don't** put an eyebrow or kicker line above a heading, and don't use uppercase letterspaced labels.",
+      "**Don't** use gradient fills on surfaces, buttons, text or tags. The logo keeps its own gradient, and the room's 16px scroll-edge hairline fade is the one functional exception.",
+      "**Don't** use glass, blur or translucent panels.",
+      "**Don't** use rounded pill chips or filled status chips; tags are square words with a hairline.",
+      "**Don't** add hero metrics or stat cards; a count sits next to the list it counts.",
+      "**Don't** add drop shadows to resting surfaces or segmented controls; the popover shadow is the only one.",
+      "**Don't** animate anything that isn't a state change, and never move content under reduced motion.",
+      "**Don't** give Blind, presence, or any new status a meaning colour it doesn't own."
+    ]
+  }
+}

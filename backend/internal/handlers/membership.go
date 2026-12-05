@@ -46,8 +46,17 @@ func (h *Handler) RequireSessionMember(next http.Handler) http.Handler {
 			return
 		}
 
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionKey{}, session)))
 	})
+}
+
+type sessionKey struct{}
+
+// currentSession returns the session RequireSessionMember loaded for this
+// request. Every handler under /api/sessions/{sessionID} can rely on it.
+func currentSession(r *http.Request) models.Session {
+	session, _ := r.Context().Value(sessionKey{}).(models.Session)
+	return session
 }
 
 func isMember(session models.Session, email string) bool {

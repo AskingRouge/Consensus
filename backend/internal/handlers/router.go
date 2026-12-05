@@ -38,11 +38,13 @@ func (h *Handler) Routes(r chi.Router) {
 
 			r.Get("/", h.GetSession)
 			r.Post("/invite", h.InviteMember)
+			r.Put("/blind", h.SetBlind)
 
 			r.Get("/items", h.ListItems)
 			r.Post("/items/upload", h.UploadItems)
 			r.Post("/items/{itemID}/scores", h.SubmitScore)
 			r.Post("/items/{itemID}/comments", h.CreateComment)
+			r.Put("/items/{itemID}/discussion", h.SetDiscussion)
 
 			r.Get("/scores", h.ListScores)
 			r.Get("/comments", h.ListComments)
